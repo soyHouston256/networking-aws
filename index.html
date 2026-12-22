@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sala de Cableado v8</title>
+<meta name="claude:search" content="Herramienta de estudio en español para el examen AWS SAA-C03. Tiene un repaso espaciado de preguntas falladas, un simulacro con cronómetro y resultado por dominio, preguntas de redes y costos con explicación de cada opción, un constructor de VPC con tráfico animado y retos, flujos animados y tablas comparativas. Aspecto técnico de plano de red, claro u oscuro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: plano de red. Papel gris azulado, tinta marina, acento de fibra (verde azulado), paquete naranja.
+   Layout: cabecera con pestañas, cada vista en paneles; diagramas a la izquierda, lectura a la derecha. */
+:root{
+  --bg:#edf0f3;--panel:#ffffff;--panel2:#f6f8fa;--ink:#14212b;--muted:#586772;--line:#cdd5dc;
+  --accent:#0c6f80;--accent-soft:#d8edf0;--packet:#d9720b;
+  --pub:#e4f2e7;--pub-line:#3f8a55;--priv:#e6ebf6;--priv-line:#4f679e;
+  --ok:#2a774a;--ok-soft:#e0f1e6;--bad:#b3382f;--bad-soft:#f8e4e2;--warn:#8a5f00;--warn-soft:#f8eed3;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --bg:#0f171d;--panel:#17222a;--panel2:#1c2932;--ink:#e6edf1;--muted:#98a7b1;--line:#2f3f4a;
+  --accent:#55c3d4;--accent-soft:#143942;--packet:#ffa640;
+  --pub:#15301f;--pub-line:#62b47d;--priv:#1a2542;--priv-line:#8da5de;
+  --ok:#66c68e;--ok-soft:#153222;--bad:#f08277;--bad-soft:#3b1c19;--warn:#e2b650;--warn-soft:#382c0e;}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0f171d;--panel:#17222a;--panel2:#1c2932;--ink:#e6edf1;--muted:#98a7b1;--line:#2f3f4a;
+  --accent:#55c3d4;--accent-soft:#143942;--packet:#ffa640;
+  --pub:#15301f;--pub-line:#62b47d;--priv:#1a2542;--priv-line:#8da5de;
+  --ok:#66c68e;--ok-soft:#153222;--bad:#f08277;--bad-soft:#3b1c19;--warn:#e2b650;--warn-soft:#382c0e;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:26px}h2{font-size:20px}h3{font-size:16px}
+p{margin:0}
+code,.mono{font-family:var(--mono);font-size:.9em}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:500}
+button.small{padding:3px 8px;font-size:13px}
+button.danger{color:var(--bad)}
+select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 6px;max-width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1360px;margin:0 auto;padding:0 16px}
+.top{border-bottom:1px solid var(--line);background:var(--panel)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;padding-top:18px}
+.eyebrow{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
+#tabs{display:flex;flex-wrap:wrap;gap:4px}
+#tabs a{padding:8px 14px;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;color:var(--muted);text-decoration:none;font-weight:500}
+#tabs a:hover{color:var(--ink)}
+#tabs a[aria-current="page"]{background:var(--bg);border-color:var(--line);color:var(--ink);margin-bottom:-1px}
+main.wrap{padding-top:20px;padding-bottom:48px}
+section.view{display:flex;flex-direction:column;gap:16px}
+section.view[hidden]{display:none}
+.lead{color:var(--muted);max-width:68ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:500;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.pill.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.pill.warn{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.pill.pub{background:var(--pub);border-color:var(--pub-line);color:var(--pub-line)}
+.pill.priv{background:var(--priv);border-color:var(--priv-line);color:var(--priv-line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><p class="eyebrow">SAA-C03 · repaso, simulacro y redes</p><h1>Sala de Cableado v8</h1></div>
+  <nav id="tabs" aria-label="Secciones">
+    <a href="#errores">Mis errores</a><a href="#simulacro">Simulacro</a><a href="#escenarios">Escenarios</a><a href="#constructor">Constructor de VPC</a><a href="#flujos">Flujos</a><a href="#comparar">Tablas</a>
+  </nav>
+</div></header>
+<main class="wrap">
+<style>
+.q-card{display:flex;flex-direction:column;gap:12px}
+.q-text{font-size:17px;max-width:75ch}.q-text:focus{outline:none}
+.q-multi{font-weight:600;color:var(--accent)}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+a.btn{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:6px 12px;text-decoration:none;color:var(--ink)}
+a.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:500}
+.dots{display:inline-flex;gap:4px}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ok)}.dots i.y{background:var(--ok)}
+.side{display:flex;flex-direction:column;gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px;color:var(--muted)}
+.kpis b{display:block;font:600 26px/1.15 var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+</style>
+<section class="view" id="v-errores">
+  <p class="lead">Empieza por aquí: preguntas nuevas sobre los 25 conceptos que fallaste en el examen de práctica 1. Vuelven otro día hasta que las domines.</p>
+  <div class="q-grid"><div class="panel q-card" id="e-card"></div><aside class="panel side" id="e-side" aria-label="Avance del repaso"></aside></div>
+</section>
+<style>
+.s-main{display:flex;flex-direction:column;gap:16px;max-width:900px}
+.s-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;position:sticky;top:0;z-index:3}
+.s-clock{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums;min-width:66px}.s-clock.low{color:var(--bad)}
+.s-nav{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:200px}
+.s-nav button{min-width:32px;padding:3px 5px;font:500 13px var(--mono)}
+.s-nav .full{background:var(--accent-soft);border-color:var(--accent)}
+.s-nav .flag{box-shadow:inset 0 -3px 0 var(--packet)}
+.s-nav [aria-current]{outline:2px solid var(--ink);outline-offset:1px}
+.s-ask{border-color:var(--warn);background:var(--warn-soft)}
+.s-score{font:600 38px/1.1 var(--display)}.s-score span{color:var(--muted);font-size:24px}
+.bars{display:flex;flex-direction:column;gap:8px}.bars>div{display:grid;grid-template-columns:130px 1fr 70px;gap:10px;align-items:center}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.rev div.opt{border:1px solid var(--line);border-radius:6px}.rev div.opt.right{border-color:var(--ok)}.rev div.opt.wrong{border-color:var(--bad)}
+.rev summary{cursor:pointer}.rev .q-card{margin-top:12px}
+button:disabled:not(.opt){opacity:.45;cursor:default}
+@media (max-width:820px){.top .wrap{padding-top:12px}#tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%}#tabs a{white-space:nowrap;padding:8px 10px}#tabs a[aria-current="page"]{margin-bottom:0}.bars>div{grid-template-columns:104px 1fr 62px}}
+</style>
+<section class="view" id="v-simulacro"><div class="s-main" id="s-main"></div></section>
+
+
+<style>
+.flow-grid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.flow-list{display:flex;flex-direction:column;gap:4px}
+.flow-list button{text-align:left;border-color:transparent;background:transparent;padding:7px 10px}
+.flow-list button:hover{background:var(--panel2)}
+.flow-list button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:500}
+.stage{overflow-x:auto}
+.stage svg{display:block;width:100%;min-width:640px;height:auto}
+.bx{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:5 4}
+.bx-vpc{fill:var(--panel2);stroke:var(--muted);stroke-dasharray:none}
+.bx-pub{fill:var(--pub);stroke:var(--pub-line);stroke-dasharray:none}
+.bx-priv{fill:var(--priv);stroke:var(--priv-line);stroke-dasharray:none}
+.bxl{font:500 11px var(--mono);fill:var(--muted)}
+.edge{stroke:var(--muted);stroke-width:1.3}
+.nd rect{fill:var(--panel);stroke:var(--ink);stroke-width:1.2}
+.nd-ext rect{stroke-dasharray:4 3}
+.nd-gw rect{fill:var(--accent-soft);stroke:var(--accent)}
+.nd text{fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.nd .nl{font:600 12.5px var(--body)}
+.nd .ns{font:400 11px var(--body);fill:var(--muted)}
+.nd.on rect{stroke:var(--packet);stroke-width:2.5}
+.nd.stop rect{stroke:var(--bad);stroke-width:2.5;fill:var(--bad-soft)}
+#pkt{fill:var(--packet);stroke:var(--panel);stroke-width:2}
+#pkt.bad{fill:var(--bad)}
+.flow-ctl{margin-top:10px}
+.flow-read{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:14px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;counter-reset:s}
+.steps button{width:100%;text-align:left;border-color:transparent;background:transparent;display:flex;gap:8px;padding:5px 8px}
+.steps button::before{counter-increment:s;content:counter(s);font-family:var(--mono);font-size:12px;color:var(--muted);min-width:18px}
+.steps li.done button{color:var(--muted)}
+.steps li.cur button{background:var(--accent-soft);border-color:var(--accent);font-weight:500}
+.steps li.blk button{color:var(--bad)}
+.detail h3{margin-bottom:6px}
+.note{margin-top:10px;padding:8px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0}
+.note b{font-weight:600}
+@media (max-width:760px){.flow-grid,.flow-read{grid-template-columns:minmax(0,1fr)}.flow-list{flex-direction:row;flex-wrap:wrap}}
+</style>
+<section class="view" id="v-flujos">
+  <p class="lead">Elige un flujo y recorre el tráfico salto por salto. Cada paso trae la regla que el examen suele preguntar.</p>
+  <div class="flow-grid">
+    <div class="panel"><h3 style="margin-bottom:8px">Flujos</h3><div class="flow-list" id="flow-list"></div></div>
+    <div class="panel">
+      <h2 id="flow-title"></h2>
+      <p class="lead" id="flow-intro" style="margin:4px 0 10px"></p>
+      <div class="stage" id="stage"></div>
+      <div class="row flow-ctl">
+        <button id="f-prev">Anterior</button><button id="f-play" class="primary">Reproducir</button><button id="f-next">Siguiente</button><button id="f-reset">Reiniciar</button>
+        <span class="eyebrow" id="f-count"></span>
+      </div>
+      <div class="flow-read">
+        <ol class="steps" id="f-steps"></ol>
+        <div class="detail" id="f-detail" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.b-tools{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.b-tools label{display:flex;gap:6px;align-items:center}
+.b-edge{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:var(--mono);font-size:13px}
+.b-edge .hop{border:1px solid var(--ink);border-radius:6px;padding:4px 10px;background:var(--panel)}
+.b-edge .hop.off{border-style:dashed;color:var(--muted);border-color:var(--line)}
+.b-edge .hop.gw{background:var(--accent-soft);border-color:var(--accent)}
+.b-map{display:flex;flex-direction:column;gap:10px;position:relative}
+.confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.done{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;border-color:var(--ok);background:var(--ok-soft)}
+.done[hidden]{display:none}
+.done h3{color:var(--ok)}
+.fl{fill:none;stroke-width:2;stroke-dasharray:6 6;stroke-dashoffset:var(--o);animation:march .8s linear infinite}
+@keyframes march{to{stroke-dashoffset:calc(var(--o) - 12px)}}
+.fl-in{stroke:var(--accent)}.fl-out{stroke:var(--packet)}.fl-s3{stroke:var(--ok)}
+.hd-in{fill:var(--accent)}.hd-out{fill:var(--packet)}.hd-s3{fill:var(--ok)}
+.mp-az{fill:none;stroke:var(--muted);stroke-dasharray:5 4;stroke-width:1.2}
+.mp-sn{stroke-width:1.2}.mp-pub{fill:var(--pub);stroke:var(--pub-line)}.mp-priv{fill:var(--priv);stroke:var(--priv-line)}
+.mp-chip,.mp-node{fill:var(--panel);stroke:var(--ink);stroke-width:1.1}
+.mp-nat,.mp-gw{fill:var(--accent-soft);stroke:var(--accent)}
+.mp-bad{fill:var(--bad-soft);stroke:var(--bad);stroke-dasharray:4 3}.mp-off{stroke:var(--muted);stroke-dasharray:4 3}
+.mt{font:500 12px var(--body);fill:var(--ink)}.mtc{text-anchor:middle;dominant-baseline:central}.ms{font:400 11px var(--body);fill:var(--muted)}
+.lg{display:inline-flex;align-items:center;gap:6px;margin-right:14px;white-space:nowrap}
+.lg::before{content:"";width:20px;border-top:2px dashed}
+.lg-in::before{border-color:var(--accent)}.lg-out::before{border-color:var(--packet)}.lg-s3::before{border-color:var(--ok)}
+.az-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.az{border:1.5px dashed var(--muted);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:12px;min-height:120px}
+.az>h3{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--muted)}
+.sn{border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.sn.pub{background:var(--pub);border-color:var(--pub-line)}
+.sn.priv{background:var(--priv);border-color:var(--priv-line)}
+.sn-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.sn-head strong{font-family:var(--mono);font-weight:500}
+.sn-ctl{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13.5px}
+.sn-ctl label{display:flex;gap:5px;align-items:center}
+.res{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.res-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.res-head strong{font-family:var(--mono);font-weight:500}
+.res-head .sp{margin-left:auto}
+.diag{display:flex;flex-wrap:wrap;gap:5px}
+.empty{color:var(--muted);font-size:13.5px}
+.warns{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.b-layout{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+.b-main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.insp{display:flex;flex-direction:column;gap:10px}
+.insp[hidden]{display:none}
+.pop{position:absolute;z-index:5;width:300px;max-width:calc(100% - 16px);background:var(--panel);--pb:color-mix(in srgb,var(--packet) 60%,var(--line));border:1px solid var(--pb);border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 10px rgba(0,0,0,.06),0 16px 40px rgba(0,0,0,.14);transition:top .16s ease,left .16s ease;animation:popin .16s ease}
+@keyframes popin{from{opacity:0;transform:scale(.97)}}
+.pop select{border-radius:10px;padding:7px 8px}
+.pop button{border-radius:10px}
+.pop::after{content:"";position:absolute;top:var(--ay,40px);width:13px;height:13px;background:var(--panel);border:1px solid var(--pb);transform:translateY(-50%) rotate(45deg);display:none}
+.pop.tail-r::after{display:block;right:-7.5px;border-left-color:transparent;border-bottom-color:transparent;border-radius:0 4px 0 0}
+.pop.tail-l::after{display:block;left:-7.5px;border-right-color:transparent;border-top-color:transparent;border-radius:0 0 0 4px}
+.pop.sheet{position:fixed;left:8px;right:8px;bottom:8px;top:auto;width:auto;max-width:none;max-height:70vh;overflow-y:auto}
+.pop-x{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.insp .f{display:flex;flex-direction:column;gap:4px}
+.insp .f label{font-size:13.5px;color:var(--muted)}
+.insp select{width:100%}
+.insp .ck{display:flex;gap:6px;align-items:center}
+.insp .diag{flex-direction:column;align-items:flex-start}
+.mp-pick,.mp-btn{cursor:pointer}
+#b-map{user-select:none;-webkit-user-select:none}
+.mp-snwrap>.mp-pick{cursor:grab}
+svg.dragging,svg.dragging .mp-pick{cursor:grabbing}
+svg.dragging .fl,svg.dragging polygon{opacity:.12}
+.mp-snwrap.drag{opacity:.88}
+.drop-ind{stroke:var(--packet);stroke-width:3;stroke-linecap:round}
+.insp .lbl{font-size:13px;color:var(--muted)}
+.mp-pick.on>rect{stroke:var(--packet);stroke-width:2}
+.mp-pick:hover>rect{stroke-width:2}
+.mp-btn rect{fill:var(--panel);stroke:var(--accent);stroke-width:1.1}
+.mp-btn:hover rect{fill:var(--accent-soft)}
+.mbt{font:600 11px var(--body);fill:var(--accent)}
+.fl,.stage polygon{pointer-events:none}
+.lg-none{margin-right:14px}
+.b-tools{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.b-side{gap:16px;position:sticky;top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
+.retos{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (max-width:980px){.b-layout{grid-template-columns:minmax(0,1fr)}.b-side{position:static;max-height:none;overflow:visible}}
+.reto{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.reto.done{border-color:var(--ok)}
+.reto-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.reto-head .pill{flex:none;margin-top:1px}
+.reto ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.reto li{display:flex;gap:8px}
+.reto li .m{font-family:var(--mono);color:var(--muted)}
+.reto li.y .m{color:var(--ok)}
+.reto details{font-size:14px;color:var(--muted)}
+.reto summary{cursor:pointer;color:var(--accent)}
+@media (max-width:760px){.az-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-constructor">
+  <p class="lead">Arma una VPC <code>10.0.0.0/16</code> en dos zonas de disponibilidad. Agrega elementos desde el mapa y haz clic en cualquiera para editarlo ahí mismo. Arrastra una subred para reordenarla dentro de su zona.</p>
+  <div class="b-layout"><div class="b-main">
+  <div class="panel done" id="b-done" hidden></div>
+  <div class="panel b-map">
+    <div class="b-tools" id="b-tools"></div>
+    <div class="row" style="justify-content:space-between"><h3>Mapa de la VPC</h3><div class="row"><span class="eyebrow">Ver tráfico</span><div class="chips" id="map-chips"></div></div></div>
+    <div class="stage" id="b-map"></div>
+    <p class="empty" id="map-note"></p>
+    <div class="insp pop" id="b-insp" role="dialog" aria-label="Editor del elemento seleccionado" hidden></div>
+  </div>
+  <div class="panel"><h3 style="margin-bottom:8px">Advertencias de diseño</h3><div id="b-warn"></div></div>
+  </div><aside class="b-side" aria-label="Editor y retos">
+  <div class="panel" style="display:flex;flex-direction:column;gap:10px"><div class="row" style="justify-content:space-between"><h2>Retos de arquitectura</h2><span class="pill" id="b-retos-count"></span></div>
+  <p class="lead">Se validan solos contra lo que construyes. Varios pueden cumplirse a la vez.</p>
+  <div class="retos" id="b-retos"></div></div></aside></div>
+</section>
+
+<style>
+.q-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border-radius:999px;padding:3px 12px;font-size:13.5px}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.q-card{display:flex;flex-direction:column;gap:12px}
+.q-text{font-size:16.5px;max-width:75ch}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:4px;width:100%}
+.opt .why{font-size:13.5px;color:var(--muted)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt[disabled]{cursor:default;opacity:1}
+.opt .tag{font-size:12.5px;font-weight:600}
+.opt.right .tag{color:var(--ok)}.opt.wrong .tag{color:var(--bad)}
+.q-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{font-weight:600;font-family:var(--display);font-size:14.5px}
+td.num{font-variant-numeric:tabular-nums;font-family:var(--mono);white-space:nowrap}
+@media (max-width:820px){.q-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-escenarios">
+  <p class="lead">Preguntas de redes y costos al estilo SAA-C03, sin límite de tiempo. Al responder verás por qué acierta la correcta y por qué falla cada una de las otras.</p>
+  <div class="panel q-top"><div class="chips" id="q-chips"></div><button id="q-reset" class="small">Reiniciar respuestas</button></div>
+  <div class="q-grid">
+    <div class="panel q-card" id="q-card"></div>
+    <div class="panel"><h3 style="margin-bottom:8px">Tu avance por tema</h3><div id="q-score"></div></div>
+  </div>
+</section>
+
+<style>
+.cmp{display:flex;flex-direction:column;gap:8px}
+.tbl{overflow-x:auto}
+.tbl table{min-width:720px}
+.tbl th:first-child,.tbl td:first-child{font-weight:600;white-space:nowrap}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.nums div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--panel2)}
+.nums b{display:block;font-family:var(--mono);font-weight:500;font-size:16px;color:var(--accent)}
+</style>
+<section class="view" id="v-comparar">
+  <p class="lead">Las diferencias que más separan una opción correcta de una casi correcta.</p>
+  <div id="cmp"></div>
+  <div class="panel cmp"><h2>Números y reglas para memorizar</h2><div class="nums" id="nums"></div></div>
+</section>
+</main>
+<script src="js/runtime-shim.js"></script>
+<script>
+const FLOWS=[
+{id:'alb',name:'Entrada web con ALB',intro:'Un usuario llega a una aplicación cuyas instancias viven en subredes privadas detrás de un Application Load Balancer.',
+ nodes:[['user','Usuario','Navegador',0,1,'ext'],['igw','Internet gateway','Adjunto a la VPC',1,1,'gw'],['alb','ALB','Capa 7, HTTP/HTTPS',2,1,'svc'],['ec2','EC2 app','Sin IP pública',3,1,'svc'],['rds','Base de datos','RDS',4,1,'svc']],
+ boxes:[['VPC 10.0.0.0/16',['igw','alb','ec2','rds'],'vpc'],['Subred pública',['alb'],'pub'],['Subredes privadas',['ec2','rds'],'priv']],
+ edges:['user-igw','igw-alb','alb-ec2','ec2-rds'],
+ steps:[
+ ['user','igw','Solicitud HTTPS','El navegador resuelve el nombre del sitio y envía la solicitud al DNS público del ALB.','El <b>internet gateway</b> es la única puerta bidireccional entre la VPC e internet. Hay uno por VPC y no es un punto único de fallo.'],
+ ['igw','alb','Entrada a la subred pública','La tabla de rutas de la subred pública tiene <code>0.0.0.0/0 → igw</code>, así que el ALB es alcanzable.','Un ALB orientado a internet necesita subredes <b>públicas en al menos dos AZ</b>.'],
+ ['alb','ec2','Reenvío al target group','El ALB elige una instancia sana y abre una conexión nueva hacia su IP privada.','El security group de las instancias debe permitir el puerto <b>solo desde el security group del ALB</b>, no desde un CIDR abierto.'],
+ ['ec2','rds','Consulta a la base de datos','La aplicación consulta la base de datos en otra subred privada.','La capa de datos no necesita ruta a internet. Su security group acepta solo el security group de la capa de aplicación.'],
+ ['rds','ec2','Respuesta de datos','La base de datos responde.','Los security groups son <b>stateful</b>: la respuesta pasa sin regla de salida explícita.'],
+ ['ec2','alb','Respuesta de la aplicación','La instancia responde al ALB por la misma conexión.',''],
+ ['alb','igw','Salida de la VPC','El ALB devuelve la respuesta al cliente.',''],
+ ['igw','user','Entrega al usuario','El usuario recibe la página. Las instancias nunca quedaron expuestas.','Si el enunciado dice "instancias privadas detrás de un balanceador", las instancias <b>no necesitan IP pública</b> ni ruta al IGW.']]},
+{id:'nat',name:'Salida por NAT gateway',intro:'Una instancia privada llama a una API en internet sin quedar expuesta.',
+ nodes:[['ec2','EC2 privada','Solo IP privada',0,1,'svc'],['nat','NAT gateway','Con Elastic IP',1,1,'gw'],['igw','Internet gateway','',2,1,'gw'],['api','API externa','Internet',4,1,'ext']],
+ boxes:[['VPC 10.0.0.0/16',['ec2','nat','igw'],'vpc'],['Subred privada',['ec2'],'priv'],['Subred pública',['nat'],'pub']],
+ edges:['ec2-nat','nat-igw','igw-api'],
+ steps:[
+ ['ec2','nat','Ruta por defecto al NAT','La tabla de rutas de la subred privada envía <code>0.0.0.0/0</code> al NAT gateway.','La subred privada <b>nunca</b> apunta al IGW. Si lo hiciera, sería una subred pública.'],
+ ['nat','igw','Traducción de dirección','El NAT gateway cambia la IP privada de origen por su Elastic IP.','El NAT gateway vive en una <b>subred pública</b> y necesita una Elastic IP.'],
+ ['igw','api','Hacia internet','La solicitud llega a la API con la IP pública del NAT como origen.','Para que un tercero te ponga en lista blanca, le das la <b>Elastic IP del NAT gateway</b>.'],
+ ['api','igw','Respuesta','La API responde a la Elastic IP.',''],
+ ['igw','nat','De vuelta al NAT','El NAT gateway reconoce la conexión que él mismo abrió.',''],
+ ['nat','ec2','Entrega a la instancia','Traduce de vuelta y entrega la respuesta a la instancia.','Un NAT gateway zonal vive en <b>una sola AZ</b>. Para alta disponibilidad: uno por AZ y cada subred privada usa el de su zona. Desde noviembre de 2025 existe también el <b>modo regional</b>, que cubre varias AZ con uno solo.'],
+ ['api','igw','Intento de conexión entrante','Alguien en internet intenta iniciar una conexión hacia la Elastic IP del NAT.',''],
+ ['igw','nat','Conexión no solicitada','El NAT gateway descarta lo que no corresponde a una conexión iniciada desde adentro.','NAT gateway = <b>solo salida</b>. No sirve para publicar un servicio.',1]]},
+{id:'gwep',name:'Gateway endpoint a S3',intro:'Una instancia privada lee de S3 sin NAT gateway ni internet.',
+ nodes:[['ec2','EC2 privada','Sin salida a internet',1,1,'svc'],['gwe','Gateway endpoint','Destino en la ruta',2,1,'gw'],['s3','Amazon S3','Misma región',4,1,'ext']],
+ boxes:[['VPC 10.0.0.0/16',['ec2','gwe'],'vpc'],['Subred privada',['ec2'],'priv']],
+ edges:['ec2-gwe','gwe-s3'],
+ steps:[
+ ['ec2','gwe','Ruta con prefix list','La tabla de rutas de la subred tiene una entrada <code>pl-xxxx (S3) → vpce-xxxx</code>.','Un gateway endpoint es <b>una ruta</b>, no una interfaz de red. Solo existe para <b>S3 y DynamoDB</b>.'],
+ ['gwe','s3','Red privada de AWS','El tráfico llega a S3 por la red de AWS, sin tocar internet.','Es <b>gratis</b>. Si el enunciado pide acceso privado a S3 "al menor costo" o reducir el cargo de procesamiento del NAT, es la respuesta.'],
+ ['s3','gwe','Respuesta de S3','S3 devuelve el objeto.','Puedes limitar el bucket a ese endpoint con una bucket policy y la condición <code>aws:sourceVpce</code>.'],
+ ['gwe','ec2','Entrega a la instancia','La instancia recibe el objeto.','Un gateway endpoint <b>no se puede usar desde on-premises</b> ni desde otra VPC por peering. Para eso se usa un interface endpoint.']]},
+{id:'ifep',name:'Interface endpoint (PrivateLink)',intro:'Una instancia sin internet envía mensajes a SQS a través de una interfaz de red privada.',
+ nodes:[['ec2','EC2 privada','Sin salida a internet',1,1,'svc'],['eni','Interface endpoint','ENI con IP privada',2,1,'gw'],['sqs','Amazon SQS','Servicio de AWS',4,1,'ext']],
+ boxes:[['VPC 10.0.0.0/16',['ec2','eni'],'vpc'],['Subred privada',['ec2','eni'],'priv']],
+ edges:['ec2-eni','eni-sqs'],
+ steps:[
+ ['ec2','eni','DNS privado','El nombre <code>sqs.us-east-1.amazonaws.com</code> resuelve a la IP privada del endpoint.','Un interface endpoint es una <b>ENI en tu subred</b>, protegida por un <b>security group</b> que debe permitir el 443 desde las instancias.'],
+ ['eni','sqs','AWS PrivateLink','El tráfico viaja por PrivateLink hasta el servicio.','Cubre casi todos los servicios (SQS, SNS, ECR, Secrets Manager, CloudWatch, también S3). Cuesta <b>por hora y por GB</b>.'],
+ ['sqs','eni','Respuesta del servicio','SQS confirma el mensaje.',''],
+ ['eni','ec2','Entrega a la instancia','La instancia recibe la confirmación.','Al ser una IP privada de la VPC, es accesible <b>desde on-premises</b> por VPN o Direct Connect.']]},
+{id:'eigw',name:'Egress-only internet gateway (IPv6)',intro:'El equivalente del NAT gateway para IPv6: salir sí, entrar no.',
+ nodes:[['ec2','EC2','Dirección IPv6',1,1,'svc'],['eigw','Egress-only IGW','Solo salida',2,1,'gw'],['net','Internet','IPv6',4,1,'ext']],
+ boxes:[['VPC con bloque IPv6 /56',['ec2','eigw'],'vpc'],['Subred /64',['ec2'],'priv']],
+ edges:['ec2-eigw','eigw-net'],
+ steps:[
+ ['ec2','eigw','Ruta ::/0','La tabla de rutas envía <code>::/0</code> al egress-only internet gateway.','<code>::/0</code> es el equivalente IPv6 de <code>0.0.0.0/0</code>.'],
+ ['eigw','net','Salida sin traducción','El tráfico sale con la misma dirección IPv6 de la instancia.','En IPv6 las direcciones son públicas y <b>no hay NAT</b>. El gateway solo filtra el sentido de la conexión.'],
+ ['net','eigw','Respuesta','Internet responde a la conexión abierta por la instancia.','Es <b>stateful</b>: deja volver las respuestas.'],
+ ['eigw','ec2','Entrega a la instancia','La respuesta llega a la instancia.',''],
+ ['net','eigw','Intento de conexión entrante','Alguien en internet intenta iniciar una conexión hacia la instancia.','"Instancias IPv6 que salen a internet pero no son alcanzables" → <b>egress-only internet gateway</b>.',1]]},
+{id:'peer',name:'VPC peering y su límite',intro:'El peering conecta dos VPC de forma privada, pero no es transitivo.',
+ nodes:[['a','EC2 en VPC A','10.0.0.0/16',0,1,'svc'],['b','EC2 en VPC B','10.1.0.0/16',2,1,'svc'],['c','EC2 en VPC C','10.2.0.0/16',4,1,'svc']],
+ boxes:[['VPC A',['a'],'vpc'],['VPC B',['b'],'vpc'],['VPC C',['c'],'vpc']],
+ edges:['a-b','b-c'],
+ steps:[
+ ['a','b','A habla con B','La tabla de rutas de A envía <code>10.1.0.0/16</code> a la conexión de peering A–B.','El peering necesita <b>rutas en ambas VPC</b> y security groups que lo permitan. Los CIDR <b>no pueden solaparse</b>.'],
+ ['b','a','B responde a A','B tiene la ruta de vuelta hacia <code>10.0.0.0/16</code>.','Funciona entre regiones y entre cuentas. Sin costo por hora; se paga la transferencia de datos.'],
+ ['b','c','B habla con C','Existe otro peering B–C con sus propias rutas.',''],
+ ['a','b','A intenta llegar a C a través de B','A envía tráfico destinado a <code>10.2.0.0/16</code> por el peering A–B.','El peering <b>no es transitivo</b>: B no reenvía tráfico entre A y C. Solución: un peering directo A–C, o un Transit Gateway.',1]]},
+{id:'tgw',name:'Transit Gateway',intro:'Un router central conecta muchas VPC y redes on-premises con una sola conexión por red.',
+ nodes:[['a','VPC A','10.0.0.0/16',0,0,'svc'],['b','VPC B','10.1.0.0/16',0,2,'svc'],['tgw','Transit gateway','Router regional',2,1,'gw'],['c','VPC C','10.2.0.0/16',4,0,'svc'],['onp','On-premises','VPN o Direct Connect',4,2,'ext']],
+ boxes:[],
+ edges:['a-tgw','b-tgw','tgw-c','tgw-onp'],
+ steps:[
+ ['a','tgw','A envía al hub','La tabla de rutas de la subred en A envía <code>10.2.0.0/16</code> al attachment del Transit Gateway.','Cada VPC se conecta <b>una sola vez</b> (un attachment). Con peering, 10 VPC necesitarían 45 conexiones.'],
+ ['tgw','c','El hub enruta a C','La tabla de rutas del Transit Gateway decide por qué attachment sale el tráfico.','El ruteo <b>sí es transitivo</b>. Con varias tablas de rutas en el TGW puedes aislar entornos (por ejemplo, producción de desarrollo).'],
+ ['c','tgw','C responde','La respuesta vuelve al hub.',''],
+ ['tgw','a','Entrega a A','El hub la entrega a la VPC A.',''],
+ ['onp','tgw','La red local entra por el hub','El centro de datos llega por una VPN o por Direct Connect conectados al Transit Gateway.','Una sola conexión híbrida da acceso a <b>todas</b> las VPC conectadas.'],
+ ['tgw','b','El hub enruta a B','El tráfico on-premises llega a la VPC B.','Es regional; se comparte entre cuentas con <b>AWS RAM</b> y se conecta con otros TGW mediante peering entre regiones.']]},
+{id:'hyb',name:'VPN Site-to-Site y Direct Connect',intro:'Dos caminos entre tu centro de datos y la VPC: un túnel cifrado por internet o un enlace dedicado.',
+ nodes:[['onp','Centro de datos','On-premises',0,1,'ext'],['cgw','Customer gateway','Tu router',1,0,'svc'],['vpn','Túneles IPsec','Sobre internet',2,0,'ext'],['dx','Ubicación DX','Direct Connect',1,2,'svc'],['dxl','Enlace dedicado','Fibra privada',2,2,'ext'],['vgw','Virtual private GW','Lado de AWS',3,1,'gw'],['ec2','EC2 privada','',4,1,'svc']],
+ boxes:[['VPC',['vgw','ec2'],'vpc']],
+ edges:['onp-cgw','cgw-vpn','vpn-vgw','onp-dx','dx-dxl','dxl-vgw','vgw-ec2'],
+ steps:[
+ ['onp','cgw','VPN: salida por tu router','El tráfico hacia la VPC va al customer gateway, tu dispositivo VPN.','El <b>customer gateway</b> está en tu lado; el <b>virtual private gateway</b> (o un Transit Gateway) en el lado de AWS.'],
+ ['cgw','vpn','VPN: túnel cifrado','El tráfico viaja cifrado con IPsec por internet.','Cada conexión VPN trae <b>dos túneles</b> para redundancia. Se monta en minutos u horas. Rendimiento variable.'],
+ ['vpn','vgw','VPN: llegada a AWS','El virtual private gateway descifra y entrega a la VPC.','"Rápido de implementar", "cifrado" o "bajo costo" → <b>Site-to-Site VPN</b>.'],
+ ['vgw','ec2','Entrega a la instancia','La tabla de rutas de la VPC conoce la red on-premises (propagación de rutas).',''],
+ ['onp','dx','Direct Connect: tu equipo','El tráfico va a tu router en una ubicación de Direct Connect.','Direct Connect tarda <b>semanas o meses</b> en aprovisionarse.'],
+ ['dx','dxl','Direct Connect: enlace privado','Viaja por una conexión física dedicada, sin pasar por internet.','Rendimiento <b>consistente</b> y mayor ancho de banda. <b>No cifra por defecto</b>: para cifrar se monta una VPN encima o se usa MACsec.'],
+ ['dxl','vgw','Direct Connect: llegada a AWS','Una interfaz virtual privada termina en el virtual private gateway.','Respaldo económico para Direct Connect: una <b>VPN Site-to-Site</b>. Máxima resiliencia: conexiones en <b>dos ubicaciones</b> distintas.'],
+ ['vgw','ec2','Entrega a la instancia','La instancia recibe el tráfico por su IP privada.','']]},
+{id:'nacl',name:'Security group y network ACL',intro:'Un paquete atraviesa dos filtros distintos para llegar a una instancia, y dos más para que vuelva la respuesta.',
+ nodes:[['cli','Cliente','Puerto efímero',0,1,'ext'],['nacl','Network ACL','Nivel de subred',1,1,'gw'],['sg','Security group','Nivel de instancia',2,1,'gw'],['ec2','EC2','Escucha en 443',3,1,'svc']],
+ boxes:[['VPC',['nacl','sg','ec2'],'vpc'],['Subred',['sg','ec2'],'pub']],
+ edges:['cli-nacl','nacl-sg','sg-ec2'],
+ steps:[
+ ['cli','nacl','Reglas de entrada de la NACL','La NACL evalúa sus reglas <b>en orden numérico</b> y aplica la primera que coincide.','Una NACL tiene reglas <b>allow y deny</b>. Es la herramienta para <b>bloquear una IP concreta</b>.'],
+ ['nacl','sg','Reglas de entrada del security group','El security group revisa si alguna regla permite el 443 desde ese origen.','Un security group <b>solo tiene reglas allow</b> y evalúa todas. Puede usar otro security group como origen.'],
+ ['sg','ec2','Llega a la instancia','La instancia recibe la solicitud.',''],
+ ['ec2','sg','Respuesta: el security group recuerda','La respuesta sale sin necesidad de una regla de salida.','Security group = <b>stateful</b>.'],
+ ['sg','nacl','Respuesta: la NACL no recuerda','La NACL evalúa sus reglas de <b>salida</b> para el puerto de destino del cliente.','NACL = <b>stateless</b>. Debe permitir la salida hacia los <b>puertos efímeros (1024-65535)</b>, o el cliente nunca recibe respuesta.'],
+ ['nacl','cli','Entrega al cliente','El cliente recibe la respuesta.','La NACL por defecto permite todo; una NACL personalizada <b>deniega todo</b> hasta que agregas reglas.']]},
+{id:'cdn',name:'Route 53 y CloudFront',intro:'Un usuario en cualquier parte del mundo recibe contenido desde la ubicación de borde más cercana.',
+ nodes:[['user','Usuario','Cualquier país',0,1,'ext'],['r53','Route 53','DNS',1,0,'svc'],['cf','CloudFront','Edge location',2,1,'gw'],['s3','S3','Contenido estático',4,0,'svc'],['alb','ALB','Contenido dinámico',4,2,'svc']],
+ boxes:[],
+ edges:['user-r53','user-cf','cf-s3','cf-alb'],
+ steps:[
+ ['user','r53','Consulta DNS','El navegador pregunta por <code>www.ejemplo.com</code>.','Para apuntar el <b>dominio raíz</b> a CloudFront o a un ALB se usa un registro <b>Alias</b>; un CNAME no está permitido en la raíz.'],
+ ['r53','user','Respuesta DNS','Route 53 responde con la distribución de CloudFront.','Las consultas a registros Alias hacia recursos de AWS no tienen costo.'],
+ ['user','cf','Solicitud al borde','La solicitud llega a la edge location más cercana. Si el objeto está en caché, se responde desde ahí.','CloudFront reduce latencia y carga del origen. También termina HTTPS e integra WAF y Shield.'],
+ ['cf','s3','Origen estático','Si no está en caché, CloudFront lo pide al bucket.','El bucket se mantiene <b>privado</b> con <b>Origin Access Control</b>: solo CloudFront puede leerlo.'],
+ ['s3','cf','Objeto al borde','S3 entrega el objeto y CloudFront lo guarda en caché.',''],
+ ['cf','alb','Origen dinámico','Las rutas dinámicas (por ejemplo <code>/api/*</code>) van al ALB.','Un comportamiento de caché por patrón de ruta decide a qué origen va cada solicitud.'],
+ ['cf','user','Respuesta al usuario','El usuario recibe el contenido desde el borde.','Contenido HTTP cacheable → <b>CloudFront</b>. TCP/UDP con IP estáticas y failover rápido entre regiones → <b>Global Accelerator</b>.']]}
+];
+
+const QUIZ=[
+{t:'NAT',q:'Una aplicación corre en instancias EC2 en subredes privadas de varias AZ, detrás de un ALB. Las instancias deben llamar a una API en internet. ¿Cómo se habilita conectividad a internet altamente disponible?',a:1,o:[
+ ['Agregar una ruta al internet gateway en la tabla de rutas de cada subred privada','Eso convierte las subredes en públicas, y las instancias siguen sin IP pública, así que tampoco funcionaría.'],
+ ['Crear un NAT gateway en la subred pública de cada AZ y apuntar la ruta por defecto de cada subred privada al NAT de su zona','Un NAT gateway vive en una sola AZ. Uno por zona elimina el punto único de fallo.'],
+ ['Crear un NAT gateway, adjuntarlo a la VPC y agregar una ruta en cada subred privada','Un NAT gateway no se adjunta a la VPC: se crea en una subred. Además, uno solo no es altamente disponible.'],
+ ['Crear una instancia NAT en la subred privada de cada AZ','Una NAT debe estar en una subred pública, y una instancia NAT la administras tú.']],
+ tip:'"Alta disponibilidad" + NAT → uno por AZ, en subred pública. Solo si el enunciado menciona el modo regional, uno cubre todas las zonas.'},
+{t:'NAT',q:'Instancias privadas descargan terabytes diarios desde S3 a través de un NAT gateway. La factura por procesamiento de datos del NAT es alta. ¿Qué cambio reduce más el costo?',a:2,o:[
+ ['Reemplazar el NAT gateway por una instancia NAT más grande','Sigue pagando transferencia y agrega carga operativa.'],
+ ['Crear un interface endpoint para S3','Funciona, pero cobra por hora y por GB procesado.'],
+ ['Crear un gateway endpoint para S3 y asociarlo a las tablas de rutas privadas','El gateway endpoint no tiene costo y el tráfico a S3 deja de pasar por el NAT.'],
+ ['Mover las instancias a una subred pública','Expone las instancias y cambia la arquitectura de seguridad.']],
+ tip:'S3 o DynamoDB + "menor costo" → gateway endpoint.'},
+{t:'NAT',q:'Un proveedor externo exige poner en lista blanca una única dirección IP de origen para las llamadas que hacen tus instancias privadas de una AZ. ¿Qué dirección le das?',a:0,o:[
+ ['La Elastic IP del NAT gateway','El NAT gateway reemplaza la IP de origen por su Elastic IP, que es fija.'],
+ ['La IP privada de cada instancia','Las IP privadas no son visibles en internet.'],
+ ['La dirección del internet gateway','El internet gateway no tiene una dirección IP propia que aparezca como origen.'],
+ ['El nombre DNS del ALB','El ALB atiende tráfico entrante; no participa en las llamadas salientes de las instancias.']],
+ tip:'IP de origen fija para tráfico saliente → Elastic IP del NAT gateway.'},
+{t:'Endpoints',q:'Instancias en una subred sin ninguna ruta a internet deben enviar mensajes a Amazon SQS. La política de seguridad prohíbe el tráfico por internet. ¿Qué se necesita?',a:3,o:[
+ ['Un gateway endpoint para SQS','Los gateway endpoints solo existen para S3 y DynamoDB.'],
+ ['Un NAT gateway en una subred pública','El tráfico saldría por internet, lo que el requisito prohíbe.'],
+ ['Una conexión de VPC peering con SQS','El peering conecta VPC entre sí, no con servicios de AWS.'],
+ ['Un interface endpoint para SQS','Crea una ENI con IP privada en la subred y el tráfico viaja por PrivateLink.']],
+ tip:'Servicio de AWS distinto de S3/DynamoDB en privado → interface endpoint.'},
+{t:'Endpoints',q:'Un bucket de S3 solo debe aceptar solicitudes que lleguen por el gateway endpoint de una VPC. ¿Cómo se impone?',a:1,o:[
+ ['Asociar un security group al bucket','S3 no usa security groups.'],
+ ['Una bucket policy que deniegue todo salvo cuando aws:sourceVpce coincide con el endpoint','Es la condición diseñada para restringir por VPC endpoint.'],
+ ['Una bucket policy con aws:SourceIp y el CIDR privado de la VPC','aws:SourceIp no aplica a solicitudes que llegan por un VPC endpoint.'],
+ ['Una network ACL que deniegue el tráfico al bucket','Una NACL filtra tráfico de subredes; no controla quién accede al bucket.']],
+ tip:'Restringir S3 a un endpoint → bucket policy con aws:sourceVpce.'},
+{t:'Endpoints',q:'Servidores on-premises conectados por Direct Connect deben leer de S3 usando direcciones IP privadas de la VPC, sin pasar por internet. ¿Qué opción lo permite?',a:2,o:[
+ ['Un gateway endpoint para S3','No es accesible desde fuera de la VPC: es una ruta dentro de ella.'],
+ ['Un NAT gateway','Saca el tráfico a internet y no sirve a orígenes on-premises.'],
+ ['Un interface endpoint para S3','Es una ENI con IP privada, alcanzable desde on-premises por Direct Connect o VPN.'],
+ ['Una conexión de VPC peering','El peering une VPC, no da acceso a S3.']],
+ tip:'Acceso privado a S3 desde on-premises → interface endpoint.'},
+{t:'Balanceadores',q:'Una aplicación web debe enviar /api/* a un grupo de contenedores y /images/* a otro grupo de instancias, con un solo punto de entrada HTTPS. ¿Qué balanceador se usa?',a:0,o:[
+ ['Application Load Balancer','Opera en capa 7 y enruta por ruta, host, encabezados o query string.'],
+ ['Network Load Balancer','Opera en capa 4; no ve la ruta de la URL.'],
+ ['Gateway Load Balancer','Sirve para insertar appliances de red, no para enrutar HTTP.'],
+ ['Classic Load Balancer','Es la generación anterior y no enruta por ruta.']],
+ tip:'Enrutamiento por ruta o por host → ALB.'},
+{t:'Balanceadores',q:'Un servicio recibe millones de conexiones TCP y UDP, requiere latencia mínima y los clientes exigen una IP estática por AZ para sus firewalls. ¿Qué balanceador se usa?',a:3,o:[
+ ['Application Load Balancer','No admite UDP ni ofrece IP estática.'],
+ ['Gateway Load Balancer','Es para inspección con appliances de terceros.'],
+ ['Classic Load Balancer','No ofrece IP estática ni UDP.'],
+ ['Network Load Balancer','Capa 4, TCP/UDP/TLS, rendimiento extremo y una IP estática (o Elastic IP) por AZ.']],
+ tip:'TCP/UDP, latencia ultra baja o IP estática → NLB.'},
+{t:'Balanceadores',q:'Todo el tráfico que entra y sale de la VPC debe pasar por una flota de firewalls de un proveedor externo, que debe escalar de forma transparente. ¿Qué servicio se usa?',a:1,o:[
+ ['Network Load Balancer con las instancias de firewall como destinos','Balancea conexiones, pero no inserta los appliances de forma transparente en la ruta.'],
+ ['Gateway Load Balancer','Distribuye el tráfico a appliances virtuales de terceros usando el protocolo GENEVE (puerto 6081).'],
+ ['Application Load Balancer con AWS WAF','WAF es un servicio de AWS para HTTP, no una flota de appliances externos.'],
+ ['Transit Gateway','Enruta entre redes; por sí solo no balancea appliances.']],
+ tip:'Appliances de seguridad de terceros en línea → Gateway Load Balancer.'},
+{t:'Balanceadores',q:'Instancias en subredes privadas reciben tráfico de un ALB orientado a internet. ¿Cuál es la forma más segura de permitir solo el tráfico del ALB?',a:2,o:[
+ ['Permitir el puerto de la aplicación desde 0.0.0.0/0 en el security group de las instancias','Abre el puerto a cualquier origen que logre alcanzarlas.'],
+ ['Permitir el puerto desde el CIDR completo de la VPC','Cualquier recurso de la VPC podría conectarse, no solo el ALB.'],
+ ['Permitir el puerto con el security group del ALB como origen','Solo el tráfico que proviene del ALB coincide con la regla.'],
+ ['Permitir el puerto desde las IP públicas actuales del ALB','Las IP de un ALB cambian con el tiempo.']],
+ tip:'Entre capas, el origen de la regla es otro security group.'},
+{t:'Conectividad',q:'Una empresa tiene 40 VPC en varias cuentas y un centro de datos. Todas las redes deben comunicarse entre sí con la menor carga operativa. ¿Qué se recomienda?',a:0,o:[
+ ['AWS Transit Gateway con un attachment por VPC y la conexión híbrida conectada al mismo hub','Un hub central con ruteo transitivo; cada red se conecta una sola vez.'],
+ ['VPC peering entre todas las VPC','Serían 780 conexiones, y el peering no es transitivo.'],
+ ['Una VPN Site-to-Site por cada VPC','Multiplica túneles y administración.'],
+ ['AWS PrivateLink entre todas las VPC','PrivateLink expone servicios puntuales, no conecta redes completas.']],
+ tip:'Muchas VPC + on-premises + simplicidad → Transit Gateway.'},
+{t:'Conectividad',q:'La VPC A tiene peering con la VPC B, y la VPC B con la VPC C. Las instancias de A no logran comunicarse con las de C. ¿Qué lo resuelve?',a:3,o:[
+ ['Agregar en A una ruta hacia el CIDR de C por el peering A–B','El peering no reenvía tráfico hacia una tercera VPC.'],
+ ['Activar el enrutamiento transitivo en el peering A–B','Esa opción no existe en VPC peering.'],
+ ['Colocar un NAT gateway en la VPC B','Un NAT gateway no enruta entre VPC emparejadas.'],
+ ['Crear una conexión de peering directa entre A y C','El peering no es transitivo: cada par que deba comunicarse necesita su propia conexión (o un Transit Gateway).']],
+ tip:'Peering no es transitivo.'},
+{t:'Conectividad',q:'Una empresa necesita conectar su oficina con una VPC esta misma semana. El tráfico debe ir cifrado y el presupuesto es limitado. ¿Qué opción se ajusta?',a:1,o:[
+ ['AWS Direct Connect','Tarda semanas o meses en aprovisionarse y no cifra por defecto.'],
+ ['AWS Site-to-Site VPN','Se configura en poco tiempo, cifra con IPsec y cuesta poco.'],
+ ['AWS Client VPN','Es para usuarios individuales, no para conectar una red completa.'],
+ ['VPC peering','Solo conecta VPC entre sí.']],
+ tip:'Rápido + cifrado + barato → Site-to-Site VPN.'},
+{t:'Conectividad',q:'Una empresa replica grandes volúmenes de datos cada día entre su centro de datos y AWS, y necesita un rendimiento de red consistente que internet no le garantiza. ¿Qué se recomienda?',a:2,o:[
+ ['Varias VPN Site-to-Site','Siguen dependiendo de internet, con rendimiento variable.'],
+ ['Amazon CloudFront','Distribuye contenido a usuarios; no es conectividad híbrida.'],
+ ['AWS Direct Connect','Enlace dedicado y privado con rendimiento consistente y alto ancho de banda.'],
+ ['VPC peering entre regiones','No conecta redes on-premises.']],
+ tip:'Rendimiento consistente o gran ancho de banda híbrido → Direct Connect.'},
+{t:'Conectividad',q:'Una empresa ya usa una conexión de Direct Connect y quiere un respaldo ante su caída con el menor costo posible. ¿Qué se agrega?',a:0,o:[
+ ['Una VPN Site-to-Site como ruta de respaldo','Usa internet, cuesta poco y entra en acción si cae Direct Connect.'],
+ ['Una segunda conexión de Direct Connect en otra ubicación','Es la opción de máxima resiliencia, pero no la de menor costo.'],
+ ['Un NAT gateway adicional','No participa en la conectividad híbrida.'],
+ ['Un gateway endpoint','No conecta redes on-premises.']],
+ tip:'Respaldo barato de Direct Connect → VPN. Máxima resiliencia → segunda ubicación.'},
+{t:'Conectividad',q:'Una normativa exige que los datos que viajan por Direct Connect vayan cifrados en tránsito. ¿Qué se hace?',a:3,o:[
+ ['Nada: Direct Connect cifra por defecto','Direct Connect es privado, pero no cifra por defecto.'],
+ ['Activar el cifrado del lado del servidor en S3','Eso es cifrado en reposo.'],
+ ['Restringir los security groups','Controlan el acceso, no cifran.'],
+ ['Establecer una VPN Site-to-Site sobre la conexión de Direct Connect','Agrega cifrado IPsec sobre el enlace dedicado. MACsec es la alternativa en conexiones dedicadas que lo admiten.']],
+ tip:'Direct Connect privado no significa cifrado.'},
+{t:'Conectividad',q:'Un proveedor SaaS quiere ofrecer su servicio a cientos de VPC de clientes, algunas con CIDR solapados, sin exponer el resto de su red ni usar internet. ¿Qué usa?',a:1,o:[
+ ['VPC peering con cada cliente','No admite CIDR solapados y expone la red completa.'],
+ ['AWS PrivateLink: un endpoint service detrás de un Network Load Balancer','Los clientes crean interface endpoints; solo se expone el servicio y los CIDR solapados no importan.'],
+ ['Transit Gateway compartido','Conecta redes completas y tiene el mismo problema con CIDR solapados.'],
+ ['Un ALB orientado a internet','Expone el servicio por internet.']],
+ tip:'Exponer un servicio, no una red → PrivateLink.'},
+{t:'Seguridad',q:'Una dirección IP externa está atacando a todas las instancias de una subred pública. ¿Cómo se bloquea esa IP a nivel de subred?',a:2,o:[
+ ['Agregar una regla de denegación en el security group','Los security groups no tienen reglas de denegación.'],
+ ['Quitar la ruta al internet gateway','Dejaría sin servicio a todos los usuarios.'],
+ ['Agregar una regla de denegación en la network ACL con un número menor que las reglas de permiso','La NACL admite deny y evalúa en orden numérico.'],
+ ['Activar AWS Shield Standard','Protege contra DDoS comunes, no bloquea una IP específica.']],
+ tip:'Bloquear una IP concreta → NACL (deny).'},
+{t:'Seguridad',q:'Una NACL personalizada permite la entrada al puerto 443 desde internet. El security group también lo permite, pero los clientes no reciben respuesta. ¿Cuál es la causa más probable?',a:0,o:[
+ ['Falta una regla de salida en la NACL para los puertos efímeros (1024-65535)','La NACL es stateless: la respuesta necesita su propia regla de salida.'],
+ ['Falta una regla de salida en el security group','El security group es stateful; la respuesta sale sin regla.'],
+ ['Falta una regla de entrada en la NACL para los puertos efímeros','La respuesta al cliente es tráfico de salida de la subred.'],
+ ['La instancia necesita una segunda interfaz de red','No tiene relación con el filtrado.']],
+ tip:'NACL stateless → reglas en ambos sentidos, con puertos efímeros.'},
+{t:'Seguridad',q:'El equipo de seguridad necesita registrar los metadatos de las conexiones IP aceptadas y rechazadas en las interfaces de red de la VPC para diagnosticar problemas. ¿Qué se habilita?',a:3,o:[
+ ['AWS CloudTrail','Registra llamadas a la API de AWS, no tráfico de red.'],
+ ['Amazon GuardDuty','Detecta amenazas; no es el registro de tráfico en sí.'],
+ ['AWS Config','Registra cambios de configuración de recursos.'],
+ ['VPC Flow Logs','Capturan origen, destino, puertos, protocolo y si el tráfico fue aceptado o rechazado.']],
+ tip:'Tráfico IP aceptado/rechazado → VPC Flow Logs.'},
+{t:'IPv6',q:'Instancias con direcciones IPv6 deben descargar actualizaciones de internet, pero no deben ser alcanzables desde afuera. ¿Qué se configura?',a:1,o:[
+ ['Un NAT gateway con ruta ::/0','El NAT gateway se usa para la salida IPv4 de subredes privadas.'],
+ ['Un egress-only internet gateway con ruta ::/0','Permite solo conexiones IPv6 iniciadas desde la VPC.'],
+ ['Un internet gateway con ruta ::/0','Dejaría las instancias alcanzables desde internet.'],
+ ['Un gateway endpoint','Solo da acceso a S3 y DynamoDB.']],
+ tip:'IPv6 + solo salida → egress-only internet gateway.'},
+{t:'DNS y borde',q:'Un juego en línea usa UDP, tiene usuarios en todo el mundo y necesita direcciones IP estáticas y conmutación rápida entre regiones. ¿Qué servicio se usa?',a:2,o:[
+ ['Amazon CloudFront','Optimiza HTTP/HTTPS con caché; no es para UDP.'],
+ ['Enrutamiento por latencia de Route 53','Depende de la caché DNS y no da IP estáticas.'],
+ ['AWS Global Accelerator','Dos IP anycast estáticas, TCP/UDP por la red de AWS y failover en segundos.'],
+ ['Un Network Load Balancer en una región','Es regional; no acerca la entrada a los usuarios globales.']],
+ tip:'TCP/UDP global + IP estáticas → Global Accelerator.'},
+{t:'DNS y borde',q:'Un sitio estático en S3 debe servirse por HTTPS a usuarios de todo el mundo con baja latencia, y el bucket no puede ser público. ¿Qué se configura?',a:0,o:[
+ ['CloudFront con el bucket como origen y Origin Access Control','CloudFront cachea en el borde y OAC permite que solo la distribución lea el bucket.'],
+ ['Alojamiento de sitio web estático de S3 con acceso público','Requiere bucket público y no ofrece HTTPS con dominio propio.'],
+ ['Global Accelerator delante del bucket','No cachea contenido ni admite S3 como endpoint.'],
+ ['S3 Transfer Acceleration','Acelera transferencias hacia el bucket; no es una CDN.']],
+ tip:'S3 privado + global + HTTPS → CloudFront con OAC.'},
+{t:'DNS y borde',q:'El dominio raíz ejemplo.com debe apuntar a un Application Load Balancer. ¿Qué registro se crea en Route 53?',a:3,o:[
+ ['Un registro CNAME hacia el DNS del ALB','DNS no permite un CNAME en el dominio raíz.'],
+ ['Un registro A con las IP actuales del ALB','Las IP del ALB cambian.'],
+ ['Un registro NS hacia el ALB','Los registros NS delegan zonas.'],
+ ['Un registro A de tipo Alias hacia el ALB','El Alias funciona en la raíz, sigue los cambios de IP y sus consultas no tienen costo.']],
+ tip:'Dominio raíz → Alias, nunca CNAME.'},
+{t:'DNS y borde',q:'Una aplicación corre en una región principal y otra de respaldo. El tráfico debe ir a la principal y pasar a la de respaldo solo si falla. ¿Qué política de Route 53 se usa?',a:1,o:[
+ ['Ponderada (weighted)','Reparte tráfico por porcentajes.'],
+ ['Conmutación por error (failover) con health checks','Envía todo al primario y cambia al secundario cuando el health check falla.'],
+ ['Geolocalización','Enruta según la ubicación del usuario.'],
+ ['Latencia','Enruta a la región con menor latencia; ambas reciben tráfico.']],
+ tip:'Activo-pasivo → failover routing.'}
+];
+
+/* ---------- Banco de preguntas ----------
+   Dominios: s=seguras, r=resilientes, p=alto rendimiento, c=costos.
+   Opción: [texto, explicación, 1 si es correcta]. Dos correctas = pregunta de selección múltiple. */
+const DOM={s:'Seguridad',r:'Resiliencia',p:'Alto rendimiento',c:'Costos'};
+const ERR=[
+{id:'e9',d:'s',t:'VPC Flow Logs',q:'Un equipo investiga conexiones rechazadas en un Application Load Balancer. La subred del balanceador aloja muchos otros recursos y no quieren registrar el tráfico de todos ellos. ¿Qué configuración captura solo lo necesario?',o:[
+ ['Un flow log en cada subred donde está el balanceador','Registraría también el tráfico de los demás recursos de esas subredes.'],
+ ['Un flow log en las interfaces de red (ENI) del balanceador','El nivel de ENI es el más granular: solo registra el tráfico de ese recurso.',1],
+ ['Un flow log en la VPC con un filtro por nombre del balanceador','El flow log de VPC cubre todas las interfaces y no filtra por nombre de recurso.'],
+ ['Un trail de CloudTrail con eventos de datos del balanceador','CloudTrail registra llamadas a la API de AWS, no conexiones de red.']],
+ tip:'Flow Logs existen a nivel de VPC, subred y ENI. "Solo un recurso" → ENI.'},
+{id:'e10',d:'s',t:'Cifrado en EKS',q:'Una empresa ejecuta Amazon EKS y su auditor exige que los secretos de Kubernetes guardados en etcd se cifren con una clave que la empresa administre. ¿Qué solución requiere menos trabajo?',o:[
+ ['Mover los secretos a Secrets Manager y activar su rotación automática','Gestiona secretos de aplicaciones, pero no cambia cómo se cifra el etcd del clúster.'],
+ ['Cifrar con KMS los volúmenes EBS de los nodos de trabajo del clúster','El etcd está en el plano de control administrado por AWS, no en los nodos.'],
+ ['Configurar en el clúster el cifrado de secretos con una clave propia de KMS','Es la opción nativa de EKS: cifrado de sobre de los datos de etcd con tu clave.',1],
+ ['Instalar un etcd propio en EC2 y cifrar sus discos con una clave de KMS','En EKS el etcd lo administra AWS; no se reemplaza por uno propio.']],
+ tip:'etcd de EKS + clave propia → cifrado de secretos del clúster con KMS. Hoy EKS ya cifra por defecto desde la versión 1.28 con una clave de AWS; la clave propia es opcional.'},
+{id:'e11',d:'s',t:'CloudFront privado',q:'Una plataforma de cursos sirve cientos de videos y PDF por CloudFront. Solo los suscriptores deben verlos, y las URL actuales no pueden cambiar. ¿Qué se usa?',o:[
+ ['Signed URLs generadas por el backend para cada archivo del curso','Protegen archivos individuales, pero modifican la URL de cada uno.'],
+ ['Field-level encryption en la distribución para todo el contenido','Cifra campos concretos de formularios enviados por el usuario; no controla quién descarga.'],
+ ['Origin Access Control entre la distribución y el bucket de S3','Impide saltarse CloudFront, pero no distingue suscriptores de visitantes.'],
+ ['Signed cookies emitidas cuando el suscriptor inicia sesión','Dan acceso a muchos archivos a la vez sin tocar las URL.',1]],
+ tip:'Un archivo → signed URL. Muchos archivos o URL que no cambian → signed cookies.'},
+{id:'e21',d:'s',t:'AWS WAF',q:'Un sitio detrás de un ALB recibe avalanchas de solicitudes desde direcciones IP que cambian cada pocos minutos. Se quiere bloquear temporalmente a quien exceda un volumen razonable. ¿Qué se configura?',o:[
+ ['Una regla de AWS WAF basada en tasa (rate-based rule)','Cuenta solicitudes por IP y bloquea a las que superan el límite mientras lo superen.',1],
+ ['Una regla de AWS WAF con un IP set de las direcciones atacantes','La lista quedaría desactualizada en minutos porque las IP cambian.'],
+ ['Una regla de denegación en la network ACL para cada dirección IP','Es manual, tiene un número limitado de reglas y las IP cambian.'],
+ ['Un security group del ALB que rechace las direcciones sospechosas','Los security groups no tienen reglas de denegación.']],
+ tip:'IP cambiantes + demasiadas solicitudes → rate-based rule.'},
+{id:'e23',d:'s',t:'Cifrado en S3',q:'Un banco guardará archivos en Amazon S3. Su política dice que las claves de cifrado nunca pueden enviarse a AWS, ni siquiera de forma transitoria. ¿Qué opción cumple?',o:[
+ ['SSE-C, enviando la clave propia en cada solicitud HTTPS','AWS no guarda la clave, pero sí la recibe en cada solicitud.'],
+ ['SSE-KMS con material de clave importado desde el banco','El material de clave queda dentro de AWS KMS.'],
+ ['Cifrado del lado del cliente con una clave guardada localmente','Los datos llegan ya cifrados y la clave nunca sale del banco.',1],
+ ['SSE-S3 con una bucket policy que obligue a usar HTTPS siempre','AWS crea y administra las claves.']],
+ tip:'"La clave nunca toca AWS" → cifrado del lado del cliente. SSE-C sí envía la clave.'},
+{id:'e25',d:'s',t:'Salida IPv6 inspeccionada',q:'Instancias con IPv6 deben iniciar conexiones a internet sin ser alcanzables desde afuera. Además, el tráfico de la VPC debe inspeccionarse y filtrarse con reglas propias. ¿Qué dos componentes se necesitan?',o:[
+ ['Un egress-only internet gateway con ruta ::/0','Permite solo conexiones IPv6 iniciadas desde la VPC.',1],
+ ['Un NAT gateway en cada zona con ruta ::/0','No es el mecanismo para dar salida IPv6 a internet IPv6; se usa para la salida IPv4.'],
+ ['AWS Firewall Manager como punto de inspección','Administra políticas de firewall en varias cuentas; por sí mismo no inspecciona tráfico.'],
+ ['AWS Network Firewall en la ruta del tráfico','Es el servicio administrado que inspecciona y filtra el tráfico de la VPC.',1],
+ ['Amazon GuardDuty con protección de la VPC','Detecta amenazas y avisa; no filtra tráfico en línea.']],
+ tip:'IPv6 solo salida → egress-only IGW. Inspeccionar y filtrar → Network Firewall. Administrar reglas a escala → Firewall Manager.'},
+{id:'e30',d:'s',t:'S3 restringido y WORM',q:'Un bucket guarda evidencia de un juicio. Los datos solo deben leerse desde una VPC concreta y nadie debe poder borrarlos hasta que el juicio termine, en una fecha aún desconocida. ¿Qué dos acciones cumplen?',o:[
+ ['Crear un S3 Access Point con origen de red limitado a la VPC','Un access point de tipo VPC solo acepta solicitudes que vienen de ella. Se completa con una política que obligue a usarlo.',1],
+ ['Colocar AWS Network Firewall delante del bucket de evidencia','Filtra tráfico de una VPC; no controla el acceso a un bucket.'],
+ ['Activar S3 Object Lock y poner un legal hold a los objetos','El legal hold no tiene fecha de fin: dura hasta que alguien autorizado lo retira.',1],
+ ['Activar S3 Object Lock con un período de retención de un año','La fecha del fin del juicio se desconoce; un plazo fijo podría quedarse corto.'],
+ ['Mover los objetos a S3 Glacier Deep Archive con lifecycle','Abarata el almacenamiento, pero no impide borrar.']],
+ tip:'Restringir S3 a una VPC → access point o política con el endpoint. Sin fecha de fin → legal hold.'},
+{id:'e31',d:'s',t:'Hotlinking',q:'Otros sitios enlazan directamente a las imágenes de pago que una tienda guarda en un bucket público de S3, y la factura de transferencia crece. ¿Cuál es la defensa más efectiva?',o:[
+ ['Una regla de AWS WAF que revise el encabezado Referer de cada visita','El encabezado Referer se falsifica con facilidad, y WAF no se asocia directamente a un bucket.'],
+ ['Bloquear el acceso público y entregar URL prefirmadas con expiración','El enlace directo deja de funcionar y cada enlace entregado caduca.',1],
+ ['Activar el versionado del bucket y MFA Delete en todos los objetos','Protege contra borrados, no contra lecturas no deseadas.'],
+ ['Distribuir las imágenes con CloudFront y dejar el bucket como está','Acelera la entrega, pero las imágenes siguen siendo públicas.']],
+ tip:'Hotlinking en S3 → sin acceso público + URL prefirmadas.'},
+{id:'e35',d:'s',t:'Acceso a RDS',q:'Una aplicación en EC2 se conecta a Amazon RDS para MySQL. Seguridad pide eliminar la contraseña guardada y usar credenciales temporales ligadas al rol de la instancia. ¿Qué se implementa?',o:[
+ ['AWS STS para obtener un token e ingresarlo como usuario maestro','Las credenciales de STS sirven para llamar a la API de AWS, no como contraseña de MySQL.'],
+ ['Secrets Manager con rotación automática de la contraseña cada día','Mejora la gestión, pero sigue existiendo una contraseña guardada.'],
+ ['Una contraseña cifrada con KMS dentro de Parameter Store','Sigue siendo una contraseña almacenada de larga duración.'],
+ ['Autenticación de base de datos con IAM en la instancia de RDS','Genera un token válido por 15 minutos a partir del rol de IAM.',1]],
+ tip:'RDS + token de 15 minutos + sin contraseña → IAM database authentication.'},
+{id:'e38',d:'s',t:'Salida desde subred privada',q:'Un proceso en subredes privadas de dos AZ debe consultar una API pública. Una instancia de prueba en la subred privada no logra salir aunque la VPC tiene internet gateway. Se pide alta disponibilidad. ¿Qué falta?',o:[
+ ['Una ruta al internet gateway en las tablas de las subredes privadas','Las instancias no tienen IP pública, así que no saldrían, y la subred pasaría a ser pública.'],
+ ['Un NAT gateway en la subred pública de cada AZ y rutas hacia él','El NAT traduce a una IP pública y cada zona usa el suyo.',1],
+ ['Un segundo internet gateway asociado a las dos subredes privadas','Solo se adjunta un internet gateway por VPC, y no se asocia a subredes.'],
+ ['Un NAT gateway en cada subred privada con ruta a sí mismo','El NAT gateway público zonal debe estar en una subred pública.']],
+ tip:'Subred privada → NAT gateway → internet gateway. La subred privada nunca apunta directo al IGW.'},
+{id:'e59',d:'s',t:'Base de datos administrada',q:'Una clínica opera PostgreSQL en servidores propios y dedica muchas horas a parches y respaldos. Quiere migrar reduciendo ese trabajo y proteger los datos sensibles en reposo. ¿Qué elige?',o:[
+ ['Amazon RDS con cifrado en reposo mediante AWS KMS','RDS se encarga de parches y respaldos, y KMS cifra almacenamiento, respaldos y réplicas.',1],
+ ['Amazon RDS con Amazon GuardDuty activado en la cuenta','GuardDuty detecta amenazas; no cifra los datos.'],
+ ['PostgreSQL en EC2 con volúmenes EBS cifrados con KMS','Cifra, pero los parches y respaldos siguen siendo tuyos.'],
+ ['PostgreSQL en EC2 con Amazon Inspector y AWS Backup','Inspector busca vulnerabilidades; la administración sigue siendo tuya.']],
+ tip:'GuardDuty detecta, KMS cifra. "Menos trabajo operativo" → servicio administrado.'},
+{id:'e60',d:'s',t:'S3 Object Lock',q:'Una aseguradora debe conservar pólizas en S3 durante diez años. Nadie, incluido el usuario root, puede borrarlas ni acortar el plazo. ¿Cómo se configura S3 Object Lock?',o:[
+ ['Modo governance con un período de retención de diez años','Quien tenga el permiso especial de bypass puede saltarse el bloqueo.'],
+ ['Modo compliance con un legal hold durante los diez años','El legal hold no tiene duración y lo retira quien tenga permiso.'],
+ ['Modo compliance con un período de retención de diez años','Nadie puede borrar ni acortar el plazo, ni siquiera root.',1],
+ ['Modo governance con legal hold y MFA Delete en el bucket','Ni governance ni legal hold garantizan que nadie pueda quitar el bloqueo.']],
+ tip:'"Ni root" → compliance. Plazo conocido → retention period. Plazo desconocido → legal hold.'},
+{id:'e3',d:'r',t:'Almacenamiento híbrido',q:'Una oficina con equipos Windows necesita una carpeta compartida por SMB con acceso local rápido a los archivos recientes. Todo debe guardarse en S3 y archivarse por diez años. ¿Qué solución encaja?',o:[
+ ['Tape Gateway con cintas virtuales archivadas en S3 Glacier','Emula una biblioteca de cintas para software de respaldo; no ofrece una carpeta SMB.'],
+ ['Volume Gateway en modo caché con snapshots de EBS diarios','Presenta discos iSCSI, no archivos por SMB.'],
+ ['Direct Connect hacia un volumen EBS con política de lifecycle','EBS no se comparte por SMB ni ofrece caché local en la oficina.'],
+ ['S3 File Gateway con reglas de lifecycle hacia S3 Glacier','Ofrece SMB y NFS, guarda en S3 y mantiene en caché local lo reciente.',1]],
+ tip:'SMB o NFS + caché local + S3 → File Gateway. iSCSI → Volume. Cintas → Tape.'},
+{id:'e12',d:'r',t:'Protección contra borrado',q:'Un empleado borró por error objetos de un bucket de S3 y otro sobrescribió un informe. ¿Qué dos medidas protegen contra ambos casos sin frenar el trabajo diario?',o:[
+ ['Activar el versionado del bucket','Conserva las versiones anteriores al sobrescribir o borrar.',1],
+ ['Denegar s3:DeleteObject a todos','Impide borrados legítimos y no evita que se sobrescriba.'],
+ ['Activar MFA Delete en el bucket','Exige un segundo factor para borrar versiones de forma permanente.',1],
+ ['Activar el cifrado con SSE-KMS','Protege la confidencialidad, no contra borrados.'],
+ ['Activar S3 Transfer Acceleration','Acelera las transferencias; no protege los datos.']],
+ tip:'Borrado o sobrescritura accidental → versioning + MFA Delete.'},
+{id:'e13',d:'r',t:'Ciclo de vida de datos',q:'Unos registros se consultan a diario el primer mes, pocas veces hasta los dos años y casi nunca después, pero deben conservarse siete años. ¿Qué dos transiciones de lifecycle en S3 convienen?',o:[
+ ['A S3 Standard-IA al cumplir 30 días','Baja el costo de datos poco consultados y mantiene el acceso inmediato.',1],
+ ['A EFS Infrequent Access a los dos años','EFS es otro servicio: una regla de S3 no mueve objetos hacia él.'],
+ ['A S3 Glacier Flexible Retrieval a los dos años','Almacenamiento de archivo barato para datos que casi no se consultan.',1],
+ ['A un volumen EBS Cold HDD al cumplir 30 días','Lifecycle de S3 no mueve objetos a EBS.'],
+ ['A S3 Express One Zone al cumplir los dos años','Es una clase de alto rendimiento y más cara, no de archivo.']],
+ tip:'Plazos largos → S3 con lifecycle: Standard-IA y luego Glacier.'},
+{id:'e18',d:'r',t:'Varias cuentas',q:'Una empresa con 15 cuentas de AWS quiere administrarlas de forma central y usar un mismo Transit Gateway en todas, sin duplicarlo. ¿Qué dos servicios combina?',o:[
+ ['AWS Control Tower','Crea y gobierna cuentas con reglas; no comparte recursos entre ellas.'],
+ ['AWS Organizations','Agrupa las cuentas y permite compartir dentro de la organización.',1],
+ ['AWS Service Catalog','Publica plantillas aprobadas; cada cuenta desplegaría su propia copia.'],
+ ['AWS Resource Access Manager','Comparte recursos como Transit Gateway o subredes entre cuentas.',1],
+ ['AWS Systems Manager','Opera instancias y parámetros; no comparte Transit Gateways.']],
+ tip:'Compartir un recurso entre cuentas → AWS RAM, junto con Organizations.'},
+{id:'e20',d:'r',t:'NAT sin punto único de fallo',q:'Una VPC usa tres AZ, pero todas las subredes privadas salen por un único NAT gateway zonal ubicado en la primera zona. ¿Qué cambio elimina ese punto único de fallo?',o:[
+ ['Agregar un segundo NAT gateway en la misma subred pública','Si cae esa zona, caen los dos.'],
+ ['Colocar tres NAT gateways en cada una de las tres zonas','Un NAT gateway ya es redundante dentro de su zona; tres por zona solo suben el costo.'],
+ ['Tener un NAT gateway por zona y que cada subred use el suyo','La caída de una zona no afecta la salida de las otras dos.',1],
+ ['Poner el NAT gateway detrás de un Network Load Balancer','Un NAT gateway no puede ser destino de un balanceador.']],
+ tip:'Un NAT gateway por AZ: ni uno para todas ni varios por zona. Si el enunciado menciona el modo regional, uno solo cubre todas las zonas.'},
+{id:'e36',d:'r',t:'Directorio corporativo',q:'Los empleados deben entrar a la consola de AWS con sus credenciales del Active Directory local, sin crear usuarios de IAM ni copiar el directorio a la nube. ¿Qué dos elementos se usan?',o:[
+ ['AD Connector','Reenvía las solicitudes al Active Directory existente sin guardar copias.',1],
+ ['Simple AD','Crea un directorio nuevo e independiente, sin relación con el existente.'],
+ ['Roles de IAM','Se asignan a usuarios o grupos del directorio para dar permisos en la consola.',1],
+ ['Amazon Cognito','Autentica usuarios de aplicaciones web y móviles.'],
+ ['Usuarios de IAM','El enunciado pide no crearlos.']],
+ tip:'Active Directory que ya existe → AD Connector + roles de IAM. Simple AD es uno nuevo.'},
+{id:'e40',d:'r',t:'Bloques rápidos y archivo',q:'Una base de datos en EC2 necesita almacenamiento de bloques persistente y muy rápido. Sus exportaciones se archivan y, a veces, una debe recuperarse en minutos. ¿Qué combinación cumple al menor costo?',o:[
+ ['Instance store y S3 Intelligent-Tiering para las exportaciones','El instance store pierde los datos si la instancia se detiene.'],
+ ['EBS io2 y S3 Glacier Flexible Retrieval para las exportaciones','EBS persiste, y la recuperación expedited suele tardar de 1 a 5 minutos.',1],
+ ['EBS io2 y S3 Glacier Deep Archive para todas las exportaciones','Es más barato, pero recuperar tarda horas.'],
+ ['Amazon EFS y S3 Standard para guardar todas las exportaciones','EFS es almacenamiento de archivos, y S3 Standard cuesta más para archivar.']],
+ tip:'Archivo + recuperación en minutos → Glacier Flexible Retrieval (expedited). Deep Archive tarda horas.'},
+{id:'e41',d:'r',t:'Auto Scaling multi-AZ',q:'Un servicio de cobros necesita siempre 3 instancias operativas, incluso si cae una AZ completa, y hasta 8 en horas pico. Se usarán dos AZ. ¿Cómo se configura el Auto Scaling group?',o:[
+ ['Mínimo 3 y máximo 8, repartidas entre las dos AZ','Con 3 repartidas, perder una zona deja 1 o 2 mientras se lanzan otras.'],
+ ['Mínimo 4 y máximo 8, repartidas entre las dos AZ','Al caer una zona quedan 2, una menos de lo exigido.'],
+ ['Mínimo 6 y máximo 8, todas en una sola zona','Si cae esa zona, no queda ninguna.'],
+ ['Mínimo 6 y máximo 8, repartidas entre las dos AZ','Son 3 por zona: si cae una, siguen 3 operativas.',1]],
+ tip:'Con dos AZ, mínimo = el doble de lo que debe quedar en pie.'},
+{id:'e63',d:'r',t:'Monitoreo de RDS',q:'Una instancia de Amazon RDS se vuelve lenta y el equipo quiere saber qué procesos del sistema operativo consumen CPU y memoria. ¿Qué se activa?',o:[
+ ['Enhanced Monitoring en la instancia de base de datos','Un agente en la instancia informa métricas del sistema operativo por proceso.',1],
+ ['Métricas estándar de CloudWatch con un minuto de detalle','Se obtienen desde el hipervisor: dan el total, no cada proceso.'],
+ ['VPC Flow Logs en la interfaz de red de la base de datos','Registran conexiones de red.'],
+ ['AWS CloudTrail con eventos de administración de Amazon RDS','Registra quién llamó a la API, no el consumo de recursos.']],
+ tip:'CloudWatch ve la instancia desde afuera. Procesos del sistema operativo → Enhanced Monitoring.'},
+{id:'e44',d:'p',t:'Picos en serverless',q:'Una API con Amazon API Gateway y Lambda sufre picos que saturan la base de datos. Muchas respuestas se repiten durante minutos. ¿Qué protege el backend con el menor esfuerzo?',o:[
+ ['Migrar las funciones a EC2 con un grupo de Auto Scaling','Exige rehacer la solución y administrar servidores.'],
+ ['Throttling y caché de respuestas en el propio API Gateway','Son funciones integradas: limitan solicitudes y evitan invocaciones repetidas.',1],
+ ['Subir la memoria y la concurrencia reservada de Lambda','Permitiría aún más llamadas simultáneas a la base de datos.'],
+ ['Poner una distribución de CloudFront con AWS Shield Advanced','Agrega piezas y costo cuando API Gateway ya trae lo necesario.']],
+ tip:'API Gateway ya trae throttling y caché: revisa lo nativo antes de sumar servicios.'},
+{id:'e51',d:'p',t:'Migrar con pocos cambios',q:'Una aplicación .NET en IIS con base de datos Oracle debe pasar a AWS con alta disponibilidad, casi sin tocar el código y con poco tiempo de inactividad. ¿Qué dos acciones convienen?',o:[
+ ['Reescribir la aplicación en funciones Lambda','Es un refactor completo: justo lo que se quiere evitar.'],
+ ['Desplegarla en Elastic Beanstalk con varias AZ','Admite .NET sobre Windows y administra la infraestructura sin reescribir la aplicación.',1],
+ ['Convertir la base de datos a Amazon DynamoDB','Cambiar de relacional a NoSQL obliga a rediseñar datos y consultas.'],
+ ['Migrar la base a RDS para Oracle Multi-AZ con DMS','Conserva el motor, y DMS replica los cambios para reducir la inactividad.',1],
+ ['Empaquetarla en contenedores Linux sobre Fargate','Una aplicación de IIS no corre en contenedores Linux sin cambios.']],
+ tip:'"Pocos cambios" → conserva el motor y la plataforma. Beanstalk + RDS es replatform: mejora la operación sin rediseñar.'},
+{id:'e52',d:'p',t:'Data lake',q:'Varias cuentas guardan datos en S3. La empresa quiere un data lake con permisos centralizados por tabla y columna, compartido entre cuentas y con poco esfuerzo. ¿Qué servicio es el núcleo?',o:[
+ ['Amazon Data Firehose','Entrega flujos de datos a un destino; no gobierna permisos.'],
+ ['Amazon EMR','Procesa grandes volúmenes; los permisos tendrías que resolverlos aparte.'],
+ ['AWS Lake Formation','Centraliza catálogo y permisos finos, y comparte entre cuentas.',1],
+ ['AWS DataSync','Copia archivos entre ubicaciones; no administra un data lake.']],
+ tip:'Data lake + permisos por tabla o columna + varias cuentas → Lake Formation.'},
+{id:'e53',d:'p',t:'Caché en memoria',q:'Una tienda guarda sesiones en caché. Necesita respuestas en microsegundos o pocos milisegundos y que, si cae el nodo principal, otro en distinta AZ tome su lugar solo. ¿Qué se elige?',o:[
+ ['Un clúster de ElastiCache para Memcached con varios nodos','Reparte datos entre nodos, pero no los replica: al caer uno, se pierde su parte.'],
+ ['DynamoDB Accelerator delante de la base de datos de sesiones','DAX solo sirve como caché de tablas de DynamoDB.'],
+ ['Una réplica de lectura de RDS ubicada en otra zona','No es una caché en memoria y su latencia es mayor.'],
+ ['ElastiCache para Redis con Multi-AZ y failover automático','Replica los datos a otra zona y promueve una réplica si cae el principal.',1]],
+ tip:'Caché + replicación o failover → Redis (o Valkey). Memcached por nodos es caché simple.'}
+];
+const COST=[
+{id:'c1',d:'c',t:'Costos',q:'Un proceso nocturno de análisis corre en EC2, guarda su avance cada pocos minutos y puede interrumpirse y retomarse. ¿Qué opción de compra cuesta menos?',o:[
+ ['Instancias On-Demand encendidas solo de noche','Evitas pagar de día, pero al precio completo por hora.'],
+ ['Instancias Spot con reintento automático','Usan capacidad sobrante con gran descuento, a cambio de posibles interrupciones.',1],
+ ['Reserved Instances con compromiso de tres años','Pagarías las 24 horas por algo que corre unas pocas.'],
+ ['Dedicated Hosts asignados a ese proceso','Son de las opciones más caras; sirven para licencias o requisitos de aislamiento.']],
+ tip:'Tolera interrupciones → Spot.'},
+{id:'c2',d:'c',t:'Costos',q:'Una empresa tiene un consumo estable de cómputo todo el año, pero cambia a menudo de familia de instancias y de región, y está moviendo cargas a Fargate. ¿Qué compromiso le conviene?',o:[
+ ['Compute Savings Plans','Se aplican a EC2 de cualquier familia y región, y también a Fargate y Lambda.',1],
+ ['EC2 Instance Savings Plans','Dan más descuento, pero atan a una familia en una región.'],
+ ['Standard Reserved Instances','Atan a una configuración y no cubren Fargate.'],
+ ['On-Demand Capacity Reservations','Garantizan capacidad en una AZ, sin descuento por sí solas.']],
+ tip:'Consumo estable + flexibilidad total → Compute Savings Plans.'},
+{id:'c3',d:'c',t:'Costos',q:'Un bucket de S3 guarda archivos grandes cuyo patrón de acceso cambia y nadie puede predecir. Se quiere bajar el costo sin cargos por recuperación ni trabajo manual. ¿Qué clase se usa?',o:[
+ ['S3 Standard-IA','Cobra por cada GB recuperado; si el acceso sube, el ahorro se pierde.'],
+ ['S3 One Zone-IA','También cobra por recuperar y guarda los datos en una sola AZ.'],
+ ['S3 Intelligent-Tiering','Mueve cada objeto según su uso, sin cargo por recuperación. Cobra una tarifa pequeña de monitoreo.',1],
+ ['S3 Glacier Instant Retrieval','Conviene para datos que se leen muy rara vez; recuperar tiene costo.']],
+ tip:'Patrón de acceso desconocido o cambiante → Intelligent-Tiering.'},
+{id:'c4',d:'c',t:'Costos',q:'Un entorno de pruebas usa tres AZ con un NAT gateway en cada una. Sale muy poco tráfico y el equipo acepta quedarse sin internet si falla una zona. ¿Cómo se baja más el costo con poco cambio?',o:[
+ ['Mover las instancias a subredes públicas con Elastic IP','Expone las instancias, y las IPv4 públicas también se cobran.'],
+ ['Reemplazar cada NAT gateway por un interface endpoint','Un endpoint llega a servicios concretos, no a todo internet, y también se cobra por hora.'],
+ ['Agregar un gateway endpoint y conservar los tres NAT','Ahorra tráfico a S3, pero se siguen pagando tres NAT por hora.'],
+ ['Dejar un solo NAT gateway y apuntar a él las tres zonas','Se pagan menos horas de NAT; con poco tráfico, el cargo entre zonas pesa poco.',1]],
+ tip:'Producción → un NAT por AZ. Pruebas que toleran caídas → uno compartido.'},
+{id:'c5',d:'c',t:'Costos',q:'Un volumen EBS gp2 se creó de 1 TB solo para obtener 3.000 IOPS, aunque los datos ocupan 100 GB. ¿Cómo se mantiene el rendimiento pagando menos?',o:[
+ ['Un volumen io2 de 100 GB con 3.000 IOPS','Funciona, pero las IOPS aprovisionadas de io2 cuestan mucho más.'],
+ ['Un volumen gp3 de 100 GB','Incluye 3.000 IOPS de base sin importar el tamaño.',1],
+ ['Un volumen gp2 de 100 GB con ráfagas','Su base sería de 300 IOPS; las ráfagas se agotan.'],
+ ['Un volumen st1 de 500 GB','Es un disco HDD para lecturas secuenciales, no para muchas IOPS.']],
+ tip:'En gp2 las IOPS dependen del tamaño (3 por GB). En gp3 son independientes, con 3.000 de base.'}
+];
+/* Dominio de cada pregunta de redes y textos de opciones equilibrados (la correcta no debe delatarse por su longitud). */
+const QDOM='rcssssppssppcpcsssssspppr'.split('');
+const QOPT={
+0:['Agregar en cada subred privada una ruta por defecto hacia el internet gateway de la VPC','Un NAT gateway en la subred pública de cada AZ, y cada subred privada usa el de su zona','Un NAT gateway adjunto a la VPC, con una ruta por defecto hacia él en cada subred privada','Una instancia NAT en la subred privada de cada AZ, con la ruta por defecto hacia ella'],
+1:['Reemplazar el NAT gateway por una instancia NAT más grande administrada por el equipo','Crear un interface endpoint para S3 en cada subred privada','Crear un gateway endpoint para S3 en las tablas de rutas privadas','Mover las instancias a una subred pública con direcciones IP públicas'],
+4:['Asociar al bucket un security group que solo permita la VPC','Una bucket policy que deniegue lo que no venga de ese aws:sourceVpce','Una bucket policy que permita solo el CIDR privado de la VPC con aws:SourceIp','Una network ACL que deniegue el tráfico hacia el bucket'],
+6:['Application Load Balancer','Network Load Balancer con TLS','Gateway Load Balancer','Classic Load Balancer'],
+10:['AWS Transit Gateway, con un attachment por VPC y la conexión híbrida en el mismo hub','VPC peering entre todas las VPC, más rutas estáticas hacia el centro de datos en cada una','Una VPN Site-to-Site independiente desde el centro de datos hacia cada VPC','AWS PrivateLink entre todas las VPC y el centro de datos'],
+12:['AWS Direct Connect dedicado','AWS Site-to-Site VPN','AWS Client VPN','VPC peering'],
+15:['Nada: Direct Connect ya cifra el tráfico porque usa un enlace dedicado y privado','Activar el cifrado del lado del servidor en S3','Restringir los security groups','Establecer una VPN Site-to-Site sobre la conexión de Direct Connect'],
+16:['VPC peering con cada cliente, limitando el acceso con rutas y security groups','AWS PrivateLink, con un endpoint service detrás de un Network Load Balancer','Un Transit Gateway compartido con los clientes','Un ALB orientado a internet con autenticación'],
+17:['Agregar una regla de denegación en el security group de cada instancia de la subred','Quitar la ruta al internet gateway','Agregar una regla de denegación en la network ACL, antes de las de permiso','Activar AWS Shield Standard'],
+18:['Falta una regla de salida en la NACL para los puertos efímeros (1024-65535)','Falta una regla de salida en el security group para el puerto 443','Falta una regla de entrada en la NACL para los puertos efímeros (1024-65535)','La instancia necesita una segunda interfaz de red'],
+20:['Un NAT gateway en una subred pública con ruta ::/0','Un egress-only internet gateway con ruta ::/0','Un internet gateway con ruta ::/0','Un gateway endpoint'],
+22:['CloudFront con el bucket como origen y Origin Access Control','Alojamiento web estático de S3 con acceso público de solo lectura','Global Accelerator delante del bucket','S3 Transfer Acceleration'],
+24:['Ponderada (weighted), repartiendo el tráfico entre ambas','Conmutación por error (failover) con health checks','Geolocalización, según el país de cada usuario','Latencia, hacia la región más rápida']
+};
+
+const CMP=[
+{title:'Salir a internet y llegar a servicios de AWS',cols:['','Internet gateway','NAT gateway','Egress-only IGW','Gateway endpoint','Interface endpoint'],rows:[
+ ['Para qué','Entrada y salida de recursos con IP pública','Salida IPv4 de subredes privadas','Salida IPv6 sin entrada','Acceso privado a S3 y DynamoDB','Acceso privado a casi cualquier servicio'],
+ ['Sentido','Bidireccional','Solo salida','Solo salida','Hacia el servicio','Hacia el servicio'],
+ ['Dónde vive','Adjunto a la VPC','En una subred pública, una AZ (el modo regional cubre varias y no usa subred pública)','Adjunto a la VPC','Entrada en la tabla de rutas','ENI en tus subredes'],
+ ['Control de acceso','Rutas, SG y NACL','Rutas','Rutas','Endpoint policy','Endpoint policy y security group'],
+ ['Costo','Sin cargo','Por hora y por GB','Sin cargo','Sin cargo','Por hora y por GB'],
+ ['Desde on-premises','No aplica','No','No','No','Sí'],
+ ['Pista de examen','"Subred pública"','"Privadas descargan parches"','"IPv6, no alcanzable"','"S3 al menor costo"','"SQS, ECR, Secrets Manager en privado"']]},
+{title:'Balanceadores de carga',cols:['','Application LB','Network LB','Gateway LB'],rows:[
+ ['Capa','7','4','3 (más balanceo en capa 4)'],
+ ['Protocolos','HTTP, HTTPS, gRPC','TCP, UDP, TLS','IP, con GENEVE en el puerto 6081'],
+ ['Enrutamiento','Por ruta, host, encabezados, query string','Por puerto y protocolo','Hacia appliances virtuales'],
+ ['Dirección IP estática','No (solo nombre DNS)','Sí, una por AZ; admite Elastic IP','No aplica'],
+ ['Destinos','Instancias, IP, Lambda, contenedores','Instancias, IP, un ALB','Appliances de terceros'],
+ ['Extras','WAF, autenticación con OIDC/Cognito, sticky sessions','Conserva la IP del cliente, base de PrivateLink','Inserción transparente de firewalls o IDS'],
+ ['Pista de examen','"Microservicios, rutas /api"','"Millones de conexiones, IP fija, UDP"','"Inspección con firewalls de terceros"']]},
+{title:'Conectar redes',cols:['','VPC peering','Transit Gateway','PrivateLink','Site-to-Site VPN','Direct Connect'],rows:[
+ ['Conecta','Dos VPC','Muchas VPC y redes on-premises','Un servicio con muchas VPC','On-premises con AWS','On-premises con AWS'],
+ ['Transitivo','No','Sí','No aplica','Con TGW','Con TGW o DX gateway'],
+ ['CIDR solapados','No','No','Sí','No','No'],
+ ['Viaja por','Red de AWS','Red de AWS','Red de AWS','Internet, cifrado IPsec','Enlace dedicado, sin cifrar por defecto'],
+ ['Tiempo de puesta en marcha','Minutos','Minutos','Minutos','Minutos u horas','Semanas o meses'],
+ ['Costo','Solo transferencia','Por attachment y por GB','Por hora y por GB','Bajo, por hora de conexión','Alto: puerto y transferencia'],
+ ['Pista de examen','"Dos o tres VPC, barato"','"Decenas de VPC, hub central"','"Exponer un servicio, no la red"','"Rápido y cifrado"','"Consistente, gran volumen"']]},
+{title:'Security group y network ACL',cols:['','Security group','Network ACL'],rows:[
+ ['Nivel','Instancia (interfaz de red)','Subred'],
+ ['Estado','Stateful: la respuesta pasa sola','Stateless: reglas en ambos sentidos'],
+ ['Tipos de regla','Solo allow','Allow y deny'],
+ ['Evaluación','Todas las reglas','En orden numérico; gana la primera coincidencia'],
+ ['Origen permitido','CIDR, otro security group, prefix list','Solo CIDR'],
+ ['Por defecto','Niega toda entrada, permite toda salida','La de la VPC permite todo; una nueva deniega todo'],
+ ['Pista de examen','"Solo desde la capa web"','"Bloquear una IP", "puertos efímeros"']]},
+{title:'En el borde: CloudFront, Global Accelerator y Route 53',cols:['','CloudFront','Global Accelerator','Route 53'],rows:[
+ ['Qué es','Red de distribución de contenido','Entrada global por la red de AWS','DNS administrado'],
+ ['Protocolos','HTTP, HTTPS, WebSocket','TCP, UDP','DNS'],
+ ['Caché','Sí','No','No (salvo el TTL del DNS)'],
+ ['Direcciones','Nombre DNS; IP variables','Dos IP anycast estáticas','No aplica'],
+ ['Failover','Grupos de origen','En segundos, sin depender del DNS','Según health checks y TTL'],
+ ['Pista de examen','"Contenido estático o cacheable global"','"IP fijas, juegos, VoIP, failover rápido"','"Latencia, failover, geolocalización, ponderado"']]}
+];
+
+const NUMS=[
+['5 direcciones','AWS reserva 5 IP en cada subred: las 4 primeras y la última.'],
+['/16 a /28','Tamaño permitido para el bloque IPv4 de una VPC y de una subred.'],
+['1024-65535','Puertos efímeros que una NACL debe permitir para las respuestas.'],
+['2 túneles','Cada conexión Site-to-Site VPN incluye dos túneles IPsec.'],
+['1,25 Gbps','Ancho de banda estándar por túnel de VPN. Con Transit Gateway o Cloud WAN se puede elegir hasta 5 Gbps.'],
+['1, 10, 100 o 400 Gbps','Velocidades de una conexión dedicada de Direct Connect.'],
+['6081','Puerto GENEVE del Gateway Load Balancer.'],
+['2 AZ','Mínimo de zonas con subred para crear un ALB.'],
+['1 por VPC','Un solo internet gateway por VPC.'],
+['::/0','Ruta por defecto en IPv6; 0.0.0.0/0 en IPv4.']
+];
+const $=(s,r)=>(r||document).querySelector(s);
+const reduceMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const KEY='sala-cableado-v8';
+
+/* ---------- Pestañas ---------- */
+const TABS=['errores','simulacro','escenarios','constructor','flujos','comparar'];
+function showTab(){
+  let t=(location.hash||'').replace('#','');
+  if(!TABS.includes(t))t='errores';
+  TABS.forEach(k=>{$('#v-'+k).hidden=k!==t;});
+  document.querySelectorAll('#tabs a').forEach(a=>{
+    if(a.getAttribute('href')==='#'+t){a.setAttribute('aria-current','page');const n=a.parentElement;if(n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-n.offsetLeft-16;}else a.removeAttribute('aria-current');
+  });
+  if(t!=='flujos')stopPlay();
+}
+
+/* ---------- Flujos ---------- */
+const CX=[90,245,400,555,710],RY=[95,175,255],HW=65,HH=22;
+const PAD={vpc:[16,54,18],pub:[9,27,9],priv:[9,27,9]};
+const F={i:0,s:-1,playing:false,token:0,anim:0};
+function fl(){return FLOWS[F.i];}
+function npos(id){const n=fl().nodes.find(x=>x[0]===id);return {x:CX[n[3]],y:RY[n[4]]};}
+function clip(a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=Math.min(dx?HW/Math.abs(dx):Infinity,dy?HH/Math.abs(dy):Infinity);
+  return {x:a.x+dx*t,y:a.y+dy*t};
+}
+function drawFlow(){
+  const f=fl();let h='<svg viewBox="0 0 800 320" role="img" aria-label="Diagrama del flujo: '+f.name+'">';
+  f.boxes.forEach(b=>{
+    const p=PAD[b[2]];const ps=b[1].map(npos);
+    const x0=Math.min(...ps.map(q=>q.x))-HW-p[0],x1=Math.max(...ps.map(q=>q.x))+HW+p[0];
+    const y0=Math.min(...ps.map(q=>q.y))-HH-p[1],y1=Math.max(...ps.map(q=>q.y))+HH+p[2];
+    h+='<rect class="bx bx-'+b[2]+'" x="'+x0+'" y="'+y0+'" width="'+(x1-x0)+'" height="'+(y1-y0)+'" rx="8"/>';
+    h+='<text class="bxl" x="'+(x0+8)+'" y="'+(y0+15)+'">'+b[0]+'</text>';
+  });
+  f.edges.forEach(e=>{
+    const ids=e.split('-');const a=npos(ids[0]),b=npos(ids[1]);const p=clip(a,b),q=clip(b,a);
+    h+='<line class="edge" x1="'+p.x+'" y1="'+p.y+'" x2="'+q.x+'" y2="'+q.y+'"/>';
+  });
+  f.nodes.forEach(n=>{
+    const x=CX[n[3]],y=RY[n[4]];
+    h+='<g class="nd nd-'+n[5]+'" data-id="'+n[0]+'"><rect x="'+(x-HW)+'" y="'+(y-HH)+'" width="'+(2*HW)+'" height="'+(2*HH)+'" rx="7"/>';
+    if(n[2])h+='<text class="nl" x="'+x+'" y="'+(y-7)+'">'+n[1]+'</text><text class="ns" x="'+x+'" y="'+(y+9)+'">'+n[2]+'</text>';
+    else h+='<text class="nl" x="'+x+'" y="'+y+'">'+n[1]+'</text>';
+    h+='</g>';
+  });
+  h+='<circle id="pkt" r="7" cx="-20" cy="-20"/></svg>';
+  $('#stage').innerHTML=h;
+  $('#flow-title').textContent=f.name;
+  $('#flow-intro').textContent=f.intro;
+  $('#f-steps').innerHTML=f.steps.map((s,i)=>'<li data-i="'+i+'"><button type="button" data-step="'+i+'">'+s[2]+'</button></li>').join('');
+  document.querySelectorAll('#flow-list button').forEach((b,i)=>b.setAttribute('aria-pressed',i===F.i?'true':'false'));
+}
+function paintStep(animate){
+  const f=fl(),st=f.steps[F.s],pkt=$('#pkt');
+  F.anim++;
+  document.querySelectorAll('#f-steps li').forEach((li,i)=>{
+    li.className=(i<F.s?'done ':'')+(i===F.s?'cur ':'')+(f.steps[i][5]?'blk':'');
+  });
+  document.querySelectorAll('#stage .nd').forEach(g=>g.classList.remove('on','stop'));
+  $('#f-count').textContent=F.s<0?f.steps.length+' pasos':'Paso '+(F.s+1)+' de '+f.steps.length;
+  const d=$('#f-detail');
+  if(!st){
+    pkt.setAttribute('cx',-20);pkt.setAttribute('cy',-20);
+    d.innerHTML='<h3>Antes de empezar</h3><p>'+f.intro+'</p><p class="note">Pulsa <b>Reproducir</b> para ver el recorrido completo, o <b>Siguiente</b> para avanzar a tu ritmo.</p>';
+    return Promise.resolve();
+  }
+  d.innerHTML='<h3>'+st[2]+(st[5]?' <span class="pill bad">Bloqueado</span>':'')+'</h3><p>'+st[3]+'</p>'+(st[4]?'<p class="note">'+st[4]+'</p>':'');
+  const ga=$('#stage .nd[data-id="'+st[0]+'"]'),gb=$('#stage .nd[data-id="'+st[1]+'"]');
+  ga.classList.add('on');gb.classList.add(st[5]?'stop':'on');
+  pkt.classList.toggle('bad',!!st[5]);
+  const a=npos(st[0]),b=npos(st[1]),p=clip(a,b),q=clip(b,a);
+  const put=(x,y)=>{pkt.setAttribute('cx',Math.round(x*10)/10);pkt.setAttribute('cy',Math.round(y*10)/10);};
+  if(!animate||reduceMotion||typeof requestAnimationFrame!=='function'){put(q.x,q.y);return Promise.resolve();}
+  return new Promise(res=>{
+    const my=F.anim,t0=performance.now(),dur=700;put(p.x,p.y);
+    const fr=t=>{
+      if(my!==F.anim)return res();
+      const k=Math.min(Math.max((t-t0)/dur,0),1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      put(p.x+(q.x-p.x)*e,p.y+(q.y-p.y)*e);
+      if(k<1)requestAnimationFrame(fr);else res();
+    };
+    requestAnimationFrame(fr);
+  });
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function stopPlay(){F.playing=false;F.token++;const b=$('#f-play');if(b)b.textContent='Reproducir';}
+async function play(){
+  const f=fl();if(F.s>=f.steps.length-1)F.s=-1;
+  F.playing=true;const my=++F.token;$('#f-play').textContent='Pausar';
+  while(F.playing&&my===F.token&&F.s<f.steps.length-1){
+    F.s++;await paintStep(true);
+    if(my!==F.token)return;
+    await sleep(reduceMotion?2200:1500);
+  }
+  if(my===F.token)stopPlay();
+}
+function pickFlow(i){stopPlay();F.i=i;F.s=-1;drawFlow();paintStep(false);save();}
+function initFlows(){
+  $('#flow-list').innerHTML=FLOWS.map((f,i)=>'<button type="button" data-flow="'+i+'">'+f.name+'</button>').join('');
+  $('#flow-list').addEventListener('click',e=>{const b=e.target.closest('[data-flow]');if(b)pickFlow(+b.dataset.flow);});
+  $('#f-steps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b){stopPlay();F.s=+b.dataset.step;paintStep(true);}});
+  $('#f-prev').addEventListener('click',()=>{stopPlay();if(F.s>-1){F.s--;paintStep(false);}});
+  $('#f-next').addEventListener('click',()=>{stopPlay();if(F.s<fl().steps.length-1){F.s++;paintStep(true);}});
+  $('#f-reset').addEventListener('click',()=>{stopPlay();F.s=-1;paintStep(false);});
+  $('#f-play').addEventListener('click',()=>{if(F.playing)stopPlay();else play();});
+  drawFlow();paintStep(false);
+}
+
+/* ---------- Constructor ---------- */
+let B=null;
+function example(){
+  return {igw:true,alb:true,s3ep:false,seq:9,
+    subnets:[
+      {id:1,az:'a',route:'igw',s3:false,alb:true},{id:2,az:'b',route:'igw',s3:false,alb:true},
+      {id:3,az:'a',route:'n5',s3:false,alb:false},{id:4,az:'b',route:'n5',s3:false,alb:false}],
+    nats:[{id:5,sub:1}],
+    inst:[{id:6,sub:3,pub:false,inb:'alb'},{id:7,sub:4,pub:false,inb:'alb'}]};
+}
+function blank(){return {igw:false,alb:false,s3ep:false,seq:1,subnets:[],nats:[],inst:[]};}
+const sub=id=>B.subnets.find(s=>s.id===id);
+const snName=s=>'subred-'+s.id, natName=n=>'nat-'+n.id, inName=i=>'ec2-'+i.id;
+const isPublic=s=>!!s&&B.igw&&s.route==='igw';
+const natOf=s=>s&&s.route[0]==='n'?B.nats.find(n=>'n'+n.id===s.route):null;
+const natWorks=n=>!!n&&isPublic(sub(n.sub));
+function subnetOut(s){if(isPublic(s))return 'igw';const n=natOf(s);return natWorks(n)?'nat':'none';}
+function albState(){
+  const ss=B.subnets.filter(s=>s.alb);const azs=new Set(ss.map(s=>s.az));
+  return {on:B.alb,subs:ss,twoAz:azs.size>=2,allPublic:ss.length>0&&ss.every(isPublic),ok:B.alb&&azs.size>=2&&ss.every(isPublic)};
+}
+function diag(i){
+  const s=sub(i.sub),o=subnetOut(s),alb=albState();
+  const out=o==='igw'?(i.pub?'direct':'none'):o;
+  const direct=isPublic(s)&&i.pub&&i.inb==='internet';
+  const viaAlb=alb.ok&&(i.inb==='alb'||i.inb==='internet');
+  const s3=(B.s3ep&&s.s3)?'endpoint':(out!=='none'?'internet':'none');
+  return {out,direct,viaAlb,reach:direct||viaAlb,s3,pubSubnet:isPublic(s)};
+}
+function warnings(){
+  const w=[],alb=albState();
+  if(!B.igw&&B.subnets.some(s=>s.route==='igw'))w.push('Hay subredes con ruta al internet gateway, pero la VPC no tiene uno adjunto: esa ruta no lleva a ningún lado.');
+  B.nats.forEach(n=>{if(!natWorks(n))w.push('<code>'+natName(n)+'</code> está en una subred sin ruta al internet gateway. Un NAT gateway solo funciona en una subred pública.');});
+  B.subnets.forEach(s=>{const n=natOf(s);if(n&&sub(n.sub).az!==s.az)w.push('<code>'+snName(s)+'</code> (AZ '+s.az+') sale por <code>'+natName(n)+'</code>, que está en la AZ '+sub(n.sub).az+'. Si esa zona cae pierde la salida, y además pagas transferencia entre zonas.');});
+  B.inst.forEach(i=>{const d=diag(i),s=sub(i.sub);
+    if(i.pub&&!d.pubSubnet)w.push('<code>'+inName(i)+'</code> tiene IP pública, pero su subred no tiene ruta al internet gateway: la IP pública no sirve.');
+    if(!i.pub&&d.pubSubnet)w.push('<code>'+inName(i)+'</code> está en una subred pública sin IP pública: no puede salir a internet (el internet gateway solo sirve a recursos con IP pública).');
+    if(i.inb==='internet'&&d.viaAlb&&!d.pubSubnet)w.push('<code>'+inName(i)+'</code> acepta tráfico desde 0.0.0.0/0. Detrás de un ALB conviene permitir solo el security group del ALB.');
+    if(s.s3&&!B.s3ep)w.push('<code>'+snName(s)+'</code> tiene marcada la ruta al endpoint de S3, pero el endpoint no existe.');
+  });
+  if(alb.on){
+    if(!alb.subs.length)w.push('El ALB no tiene subredes asignadas. Marca "Nodo del ALB" en al menos dos subredes.');
+    else{
+      if(!alb.twoAz)w.push('El ALB necesita subredes en al menos dos zonas de disponibilidad.');
+      if(!alb.allPublic)w.push('Un ALB orientado a internet debe estar en subredes públicas.');
+    }
+  }
+  if(B.s3ep&&!B.subnets.some(s=>s.s3))w.push('El gateway endpoint de S3 existe, pero ninguna tabla de rutas lo usa.');
+  return [...new Set(w)];
+}
+const RETOS=[
+ {t:'Servidor web público',d:'Una instancia que atiende a internet directamente, sin balanceador.',
+  req:[['La VPC tiene un internet gateway adjunto',()=>B.igw],
+       ['Una instancia en subred pública con IP pública',()=>B.inst.some(i=>diag(i).pubSubnet&&i.pub)],
+       ['Esa instancia acepta tráfico de internet y es alcanzable',()=>B.inst.some(i=>diag(i).direct)]],
+  why:'Para que una instancia sea alcanzable directamente hacen falta tres cosas a la vez: ruta <code>0.0.0.0/0 → igw</code> en la subred, una IP pública o Elastic IP, y un security group que permita la entrada.'},
+ {t:'Privadas con salida, sin entrada',d:'Instancias que descargan parches pero que nadie puede alcanzar desde afuera.',
+  req:[['Existe un NAT gateway que funciona (en subred pública)',()=>B.nats.some(natWorks)],
+       ['Una instancia sale a internet solo por el NAT',()=>B.inst.some(i=>diag(i).out==='nat')],
+       ['Esa instancia no es alcanzable desde internet',()=>B.inst.some(i=>{const d=diag(i);return d.out==='nat'&&!d.reach;})]],
+  why:'El NAT gateway va en la subred pública; la ruta por defecto de la subred privada apunta a él. Solo permite conexiones iniciadas desde adentro.'},
+ {t:'Salida altamente disponible',d:'La caída de una zona no deja sin internet a las instancias de la otra.',
+  req:[['Hay un NAT gateway funcional en la AZ a y otro en la AZ b',()=>['a','b'].every(z=>B.nats.some(n=>natWorks(n)&&sub(n.sub).az===z))],
+       ['Hay subredes privadas con salida por NAT en ambas AZ',()=>['a','b'].every(z=>B.subnets.some(s=>s.az===z&&subnetOut(s)==='nat'))],
+       ['Ninguna subred usa un NAT gateway de otra zona',()=>B.subnets.some(s=>natOf(s))&&B.subnets.every(s=>{const n=natOf(s);return !n||sub(n.sub).az===s.az;})]],
+  why:'Un NAT gateway es redundante dentro de su AZ, pero no entre zonas. El diseño resiliente usa uno por AZ y cada tabla de rutas privada apunta al de su propia zona.'},
+ {t:'Web detrás de un ALB',d:'El patrón clásico: balanceador público, instancias privadas.',
+  req:[['El ALB está en subredes públicas de dos AZ',()=>albState().ok],
+       ['Hay instancias en subredes privadas de ambas AZ, sin IP pública',()=>['a','b'].every(z=>B.inst.some(i=>sub(i.sub).az===z&&!diag(i).pubSubnet&&!i.pub))],
+       ['En ambas AZ, una de esas instancias acepta tráfico solo desde el ALB',()=>['a','b'].every(z=>B.inst.some(i=>sub(i.sub).az===z&&!diag(i).pubSubnet&&!i.pub&&i.inb==='alb'))]],
+  why:'El ALB es lo único expuesto. Las instancias no necesitan IP pública ni ruta al internet gateway, y su security group usa el security group del ALB como origen.'},
+ {t:'S3 sin internet',d:'Una instancia sin ninguna salida a internet que aun así lee de S3.',
+  req:[['Existe el gateway endpoint de S3',()=>B.s3ep],
+       ['Una instancia sin salida a internet llega a S3 por el endpoint',()=>B.inst.some(i=>{const d=diag(i);return d.out==='none'&&d.s3==='endpoint';})]],
+  why:'El gateway endpoint agrega una ruta hacia S3 en la tabla de rutas de la subred. No cuesta nada y evita el cargo por procesamiento del NAT gateway.'},
+ {t:'Capa de datos aislada',d:'La base de datos no habla con internet en ningún sentido.',
+  req:[['Una instancia acepta tráfico solo desde la capa de aplicación',()=>B.inst.some(i=>i.inb==='app')],
+       ['Su subred no tiene ruta por defecto que funcione',()=>B.inst.some(i=>i.inb==='app'&&diag(i).out==='none')],
+       ['No es alcanzable desde internet',()=>B.inst.some(i=>i.inb==='app'&&diag(i).out==='none'&&!diag(i).reach)]],
+  why:'La capa de datos vive en subredes sin ruta al internet gateway ni al NAT. Su security group acepta únicamente el security group de la capa de aplicación.'}
+];
+const OUT_TXT={direct:['Salida: directa por IGW','ok'],nat:['Salida: solo saliente por NAT','ok'],none:['Salida: sin internet','']};
+let SEL=null,MAPK='all';
+const MK=[['all','Todo'],['in','Entrada'],['out','Salida'],['s3','S3']];
+function selEntity(){
+  if(!SEL)return null;const t=SEL[0],id=+SEL.slice(1);
+  const e=t==='s'?sub(id):t==='i'?B.inst.find(x=>x.id===id):B.nats.find(x=>x.id===id);
+  if(!e){SEL=null;return null;}return [t,e];
+}
+function subnetKind(s){
+  return isPublic(s)?['Pública','pub']:subnetOut(s)==='nat'?['Privada con salida','priv']:(s.route!=='none'?['Ruta sin efecto','warn']:['Privada aislada','priv']);
+}
+function renderInspector(){
+  const se=selEntity();let h='';
+  if(!se){
+    h='<h3>Editor</h3><p class="empty">Haz clic en una subred, una instancia o un NAT gateway del mapa para editarlo aquí.</p>'+
+      '<p class="empty">Para empezar: <b>+ Subred</b> en una zona, luego <b>+ EC2</b> o <b>+ NAT</b> dentro de la subred.</p>';
+  }else if(se[0]==='s'){
+    const s=se[1],k=subnetKind(s);
+    h='<div class="row" style="justify-content:space-between"><h3>'+snName(s)+'</h3><span class="pill '+k[1]+'">'+k[0]+'</span></div>'+
+      '<p class="empty"><code>10.0.'+s.id+'.0/24</code> · zona '+s.az+'</p>'+
+      '<div class="f"><label for="rt-'+s.id+'">Ruta 0.0.0.0/0 de su tabla de rutas</label><select id="rt-'+s.id+'" data-k="route" data-id="'+s.id+'">'+
+      '<option value="none"'+(s.route==='none'?' selected':'')+'>Sin ruta</option><option value="igw"'+(s.route==='igw'?' selected':'')+'>Internet gateway</option>'+
+      B.nats.map(n=>'<option value="n'+n.id+'"'+(s.route==='n'+n.id?' selected':'')+'>'+natName(n)+' (AZ '+sub(n.sub).az+')</option>').join('')+'</select></div>'+
+      (B.s3ep?'<label class="ck"><input type="checkbox" id="s3-'+s.id+'" data-k="s3" data-id="'+s.id+'"'+(s.s3?' checked':'')+'> Ruta al gateway endpoint de S3</label>':'')+
+      (B.alb?'<label class="ck"><input type="checkbox" id="al-'+s.id+'" data-k="alb" data-id="'+s.id+'"'+(s.alb?' checked':'')+'> Nodo del ALB en esta subred</label>':'')+
+      '<div class="f"><span class="lbl">Orden dentro de la zona</span><div class="row"><button type="button" class="small" id="mu-'+s.id+'" data-act="mvup" data-id="'+s.id+'">Subir</button><button type="button" class="small" id="md-'+s.id+'" data-act="mvdn" data-id="'+s.id+'">Bajar</button></div><span class="lbl">Una subred pertenece a una sola zona y no puede cambiarse. Para tenerla en otra zona se crea de nuevo.</span></div>'+
+      '<div class="row"><button type="button" id="ai-'+s.id+'" data-act="addinst" data-id="'+s.id+'">Agregar EC2</button><button type="button" id="an-'+s.id+'" data-act="addnat" data-id="'+s.id+'">Agregar NAT</button><button type="button" class="danger" id="ds-'+s.id+'" data-act="delsub" data-id="'+s.id+'">Eliminar subred</button></div>';
+  }else if(se[0]==='i'){
+    const i=se[1],d=diag(i),ot=OUT_TXT[d.out];
+    const reach=d.direct?['Entrada: directa desde internet','warn']:d.viaAlb?['Entrada: solo a través del ALB','ok']:['Entrada: no alcanzable desde internet',''];
+    const s3=d.s3==='endpoint'?['S3: por gateway endpoint','ok']:d.s3==='internet'?['S3: por internet','']:['S3: sin acceso','bad'];
+    h='<h3>'+inName(i)+'</h3><p class="empty">Instancia EC2 en <code>'+snName(sub(i.sub))+'</code></p>'+
+      '<label class="ck"><input type="checkbox" id="ip-'+i.id+'" data-k="pub" data-id="'+i.id+'"'+(i.pub?' checked':'')+'> IP pública</label>'+
+      '<div class="f"><label for="in-'+i.id+'">Entrada permitida (security group)</label><select id="in-'+i.id+'" data-k="inb" data-id="'+i.id+'">'+
+      [['none','Nada'],['internet','443 desde 0.0.0.0/0'],['alb','Solo desde el SG del ALB'],['app','Solo desde el SG de la capa app']].map(o=>'<option value="'+o[0]+'"'+(i.inb===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
+      '<div class="diag"><span class="pill '+ot[1]+'">'+ot[0]+'</span><span class="pill '+reach[1]+'">'+reach[0]+'</span><span class="pill '+s3[1]+'">'+s3[0]+'</span></div>'+
+      '<div class="row"><button type="button" class="danger" id="di-'+i.id+'" data-act="delinst" data-id="'+i.id+'">Quitar instancia</button></div>';
+  }else{
+    const n=se[1],users=B.subnets.filter(s=>s.route==='n'+n.id);
+    h='<div class="row" style="justify-content:space-between"><h3>'+natName(n)+'</h3><span class="pill '+(natWorks(n)?'ok':'bad')+'">'+(natWorks(n)?'Funciona':'No funciona')+'</span></div>'+
+      '<p class="empty">NAT gateway en <code>'+snName(sub(n.sub))+'</code>, zona '+sub(n.sub).az+'</p>'+
+      (natWorks(n)?'':'<p class="empty">Su subred no tiene ruta al internet gateway. Selecciona la subred y cambia su ruta.</p>')+
+      '<p>'+(users.length?'Lo usan: '+users.map(s=>'<code>'+snName(s)+'</code>').join(', ')+'.':'Ninguna subred lo usa todavía. Selecciona una subred privada y elige este NAT en su ruta.')+'</p>'+
+      '<div class="row"><button type="button" class="danger" id="dn-'+n.id+'" data-act="delnat" data-id="'+n.id+'">Quitar NAT gateway</button></div>';
+  }
+  const p=$('#b-insp');p.hidden=!se;
+  p.innerHTML=se?'<div class="pop-x"><span class="eyebrow">Editando '+(se[0]==='s'?'subred':se[0]==='i'?'instancia':'NAT gateway')+'</span><button type="button" class="small" id="pop-close" data-act="close">Cerrar</button></div>'+h:'';
+  positionPop();
+}
+function positionPop(){
+  const p=$('#b-insp'),se=selEntity();if(!se||p.hidden)return;
+  const el=document.querySelector('#b-map [data-sel="'+SEL+'"]'),svg=$('#b-map svg'),host=p.parentElement;
+  if(!el||!svg)return;
+  const sr=svg.getBoundingClientRect(),hr=host.getBoundingClientRect(),er=el.getBoundingClientRect();
+  if(sr.width<620){p.classList.add('sheet');p.classList.remove('tail-l','tail-r');p.style.left=p.style.top='';return;}
+  p.classList.remove('sheet');
+  const az=se[0]==='s'?se[1].az:sub(se[1].sub).az,pw=p.offsetWidth||300,ph=p.offsetHeight||260;
+  const toLeft=az==='b',cy=er.top+er.height/2-hr.top;
+  const left=Math.max(8,Math.min(toLeft?er.left-hr.left-pw-14:er.right-hr.left+14,hr.width-pw-8));
+  const top=Math.max(8,Math.min(cy-ph/2,hr.height-ph-8));
+  p.classList.toggle('tail-r',toLeft);p.classList.toggle('tail-l',!toLeft);
+  p.style.setProperty('--ay',Math.round(Math.max(20,Math.min(cy-top,ph-20)))+'px');
+  p.style.left=Math.round(left)+'px';p.style.top=Math.round(top)+'px';
+}
+function focusPop(){const f=$('#b-insp select')||$('#b-insp input')||$('#pop-close');if(f)f.focus();}
+function closePop(){const k=SEL;if(!k)return;SEL=null;renderBuilder();const f=document.querySelector('[data-fk="'+k+'"]');if(f)f.focus();}
+function renderBuilder(){
+  const ae=document.activeElement,fid=ae&&ae.id,fk=ae&&ae.getAttribute&&ae.getAttribute('data-fk');
+  $('#b-tools').innerHTML=
+   '<label><input type="checkbox" id="b-igw" data-g="igw"'+(B.igw?' checked':'')+'> Internet gateway</label>'+
+   '<label><input type="checkbox" id="b-alb" data-g="alb"'+(B.alb?' checked':'')+'> Application Load Balancer</label>'+
+   '<label><input type="checkbox" id="b-s3ep" data-g="s3ep"'+(B.s3ep?' checked':'')+'> Gateway endpoint de S3</label>'+
+   '<span class="row" style="margin-left:auto">'+(DLMSG?'<span class="empty" role="status">'+DLMSG+'</span>':'')+(DL?'<button type="button" class="small" id="b-dlsvg" data-act="dlsvg">Descargar SVG animado</button><button type="button" class="small" id="b-dlpng" data-act="dlpng">Descargar PNG</button>':'')+'<button type="button" class="small" id="b-example" data-act="example">Cargar ejemplo</button><button type="button" id="b-clear" data-act="clear" class="small danger">Vaciar</button></span>';
+  selEntity();renderMap();renderInspector();
+  const w=warnings();
+  $('#b-warn').innerHTML=w.length?'<ul class="warns">'+w.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p class="empty">Sin advertencias: el diseño es coherente.</p>';
+  $('#b-retos').innerHTML=RETOS.map(r=>{
+    const rs=r.req.map(q=>[q[0],!!q[1]()]);const done=rs.every(q=>q[1]);
+    return '<div class="reto'+(done?' done':'')+'"><div class="reto-head"><h3>'+r.t+'</h3><span class="pill '+(done?'ok':'')+'">'+(done?'Cumplido':rs.filter(q=>q[1]).length+' de '+rs.length)+'</span></div><p class="empty">'+r.d+'</p><ul>'+
+      rs.map(q=>'<li class="'+(q[1]?'y':'')+'"><span class="m">'+(q[1]?'✓':'○')+'</span><span>'+q[0]+'</span></li>').join('')+'</ul><details><summary>Por qué funciona así</summary><p>'+r.why+'</p></details></div>';
+  }).join('');
+  renderDone();positionPop();
+  $('#b-retos-count').textContent=RETOS.filter(r=>r.req.every(q=>q[1]())).length+' de '+RETOS.length+' cumplidos';
+  let f=fid?document.getElementById(fid):null;
+  if(!f&&fk)f=document.querySelector('[data-fk="'+fk+'"]');
+  if(f)f.focus();
+}
+function renderMap(){
+  const alb=albState(),pos={},inner={a:'',b:''};let bottom=0;LAY=[];
+  const sbtn=(x,y,w,label,attrs,aria,fk)=>'<g class="mp-btn" role="button" tabindex="0" '+attrs+' data-fk="'+fk+'" aria-label="'+aria+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="20" rx="5"/><text class="mbt mtc" x="'+(x+w/2)+'" y="'+(y+10)+'">'+label+'</text></g>';
+  ['a','b'].forEach(z=>{
+    let y=202;const ss=B.subnets.filter(s=>s.az===z);
+    const sx=z==='a'?30:428,tx=z==='a'?40:566,cx0=z==='a'?244:436,edge=z==='a'?364:436;
+    ss.forEach(s=>{
+      const items=[...B.nats.filter(n=>n.sub===s.id).map(n=>['n',n]),...B.inst.filter(i=>i.sub===s.id).map(i=>['i',i])];
+      const h=Math.max(98,14+items.length*34),pub=isPublic(s),n=natOf(s);
+      const route=s.route==='none'?'Sin ruta por defecto':s.route==='igw'?'0.0.0.0/0 → IGW':'0.0.0.0/0 → '+(n?natName(n):'?');
+      const extra=[(s.s3&&B.s3ep)?'S3 → endpoint':'',(s.alb&&B.alb)?'nodo del ALB':''].filter(Boolean).join(' · ');
+      LAY.push({id:s.id,az:z,y,h});
+      inner[z]+='<g class="mp-snwrap" data-sn="'+s.id+'"><g class="mp-pick'+(SEL==='s'+s.id?' on':'')+'" role="button" tabindex="0" data-sel="s'+s.id+'" data-fk="s'+s.id+'" aria-label="Editar '+snName(s)+'">'+
+        '<rect class="mp-sn '+(pub?'mp-pub':'mp-priv')+'" x="'+sx+'" y="'+y+'" width="342" height="'+h+'" rx="7"/>'+
+        '<text class="bxl" x="'+tx+'" y="'+(y+18)+'">'+snName(s)+' · 10.0.'+s.id+'.0/24</text>'+
+        '<text class="mt" x="'+tx+'" y="'+(y+33)+'">'+subnetKind(s)[0]+'</text>'+
+        '<text class="ms" x="'+tx+'" y="'+(y+47)+'">'+route+'</text>'+
+        (extra?'<text class="ms" x="'+tx+'" y="'+(y+61)+'">'+extra+'</text>':'')+'</g>'+
+        sbtn(tx,y+h-27,52,'+ EC2','data-act="addinst" data-id="'+s.id+'"','Agregar EC2 en '+snName(s),'ae'+s.id)+
+        sbtn(tx+58,y+h-27,52,'+ NAT','data-act="addnat" data-id="'+s.id+'"','Agregar NAT gateway en '+snName(s),'an'+s.id);
+      items.forEach((it,k)=>{
+        const cy=y+27+k*34,key=it[0]+it[1].id;pos[key]={cy,edge};
+        const cls=it[0]==='n'?(natWorks(it[1])?'mp-nat':'mp-bad'):'';
+        const lab=it[0]==='n'?natName(it[1]):inName(it[1])+(it[1].pub?' · IP púb.':'');
+        inner[z]+='<g class="mp-pick'+(SEL===key?' on':'')+'" role="button" tabindex="0" data-sel="'+key+'" data-fk="'+key+'" aria-label="Editar '+(it[0]==='n'?natName(it[1]):inName(it[1]))+'"><rect class="mp-chip '+cls+'" x="'+cx0+'" y="'+(cy-13)+'" width="120" height="26" rx="6"/><text class="mt mtc" x="'+(cx0+60)+'" y="'+cy+'">'+lab+'</text></g>';
+      });
+      inner[z]+='</g>';
+      y+=h+10;
+    });
+    if(!ss.length){inner[z]+='<text class="ms" x="'+(z==='a'?34:434)+'" y="224">Sin subredes. Usa "+ Subred".</text>';y=244;}
+    bottom=Math.max(bottom,y);
+  });
+  const segs=new Map(),heads=new Map();
+  const seg=(k,x1,y1,x2,y2)=>{if(x1===x2&&y1===y2)return;segs.set([k,x1,y1,x2,y2].join(),[k,x1,y1,x2,y2]);};
+  const head=(k,x,y,d)=>heads.set([k,x,y,d].join(),[k,x,y,d]);
+  const show=k=>MAPK==='all'||MAPK===k;
+  B.inst.forEach(i=>{
+    const d=diag(i),p=pos['i'+i.id];if(!p)return;
+    if(show('in')&&d.reach){
+      seg('in',388,42,388,68);
+      if(d.direct)seg('in',388,98,388,p.cy-8);
+      if(d.viaAlb){seg('in',335,80,205,80);seg('in',205,80,205,118);head('in',205,118,'d');seg('in',260,133,388,133);seg('in',388,133,388,p.cy-8);}
+      seg('in',388,p.cy-8,p.edge,p.cy-8);head('in',p.edge,p.cy-8,p.edge<388?'l':'r');
+    }
+    if(show('out')&&d.out==='direct'){seg('out',p.edge,p.cy,396,p.cy);seg('out',396,p.cy,396,98);seg('out',396,68,396,42);head('out',396,42,'u');}
+    if(show('out')&&d.out==='nat'){
+      const q=pos['n'+natOf(sub(i.sub)).id];
+      seg('out',p.edge,p.cy,404,p.cy);seg('out',404,p.cy,404,q.cy+6);seg('out',404,q.cy+6,q.edge,q.cy+6);head('out',q.edge,q.cy+6,q.edge<404?'l':'r');
+      seg('out',q.edge,q.cy-6,396,q.cy-6);seg('out',396,q.cy-6,396,98);seg('out',396,68,396,42);head('out',396,42,'u');
+    }
+    if(show('s3')&&d.s3==='endpoint'){
+      seg('s3',p.edge,p.cy+8,412,p.cy+8);seg('s3',412,p.cy+8,412,bottom+24);head('s3',412,bottom+24,'d');
+      seg('s3',400,bottom+54,400,bottom+84);head('s3',400,bottom+84,'d');
+    }
+  });
+  const node=(x,y,w,label,cls)=>'<rect class="mp-node '+cls+'" x="'+x+'" y="'+y+'" width="'+w+'" height="30" rx="7"/><text class="mt mtc" x="'+(x+w/2)+'" y="'+(y+15)+'">'+label+'</text>';
+  const H=bottom+(B.s3ep?130:14);
+  let h='<svg viewBox="0 0 800 '+H+'" role="group" aria-label="Mapa editable de la VPC con el tráfico de entrada, de salida y hacia S3">';
+  h+=node(345,12,110,'Internet','')+node(335,68,130,B.igw?'Internet gateway':'IGW no adjunto',B.igw?'mp-gw':'mp-off');
+  if(B.alb)h+=node(150,118,110,alb.ok?'ALB':'ALB incompleto',alb.ok?'':'mp-off');
+  ['a','b'].forEach(z=>{const x0=z==='a'?20:420;
+    h+='<rect class="mp-az" x="'+x0+'" y="170" width="360" height="'+(bottom-170)+'" rx="8"/><text class="bxl" x="'+(x0+10)+'" y="189">Zona de disponibilidad '+z+'</text>'+
+      sbtn(x0+276,175,74,'+ Subred','data-act="addsub" data-az="'+z+'"','Agregar subred en la zona '+z,'as'+z)+inner[z];});
+  if(B.s3ep)h+=node(325,bottom+24,150,'Gateway endpoint','mp-gw')+node(345,bottom+84,110,'Amazon S3','');
+  segs.forEach(s=>{
+    const vert=s[1]===s[3],fwd=vert?s[4]>s[2]:s[3]>s[1],st=vert?s[2]:s[1];
+    const o=(((fwd?st:-st)%12)+12)%12;
+    h+='<line class="fl fl-'+s[0]+'" x1="'+s[1]+'" y1="'+s[2]+'" x2="'+s[3]+'" y2="'+s[4]+'" style="--o:'+o+'px"/>';
+  });
+  heads.forEach(a=>{
+    const x=a[1],y=a[2],d=a[3];
+    const pts=d==='u'?[x,y,x-4.5,y+8,x+4.5,y+8]:d==='d'?[x,y,x-4.5,y-8,x+4.5,y-8]:d==='l'?[x,y,x+8,y-4.5,x+8,y+4.5]:[x,y,x-8,y-4.5,x-8,y+4.5];
+    h+='<polygon class="hd-'+a[0]+'" points="'+pts.join(' ')+'"/>';
+  });
+  $('#b-map').innerHTML=h+'<line id="drop-ind" class="drop-ind" style="display:none"/></svg>';
+  $('#map-chips').innerHTML=MK.map(m=>'<button type="button" id="mk-'+m[0]+'" data-mk="'+m[0]+'" aria-pressed="'+(MAPK===m[0])+'">'+m[1]+'</button>').join('');
+  $('#map-note').innerHTML=(segs.size?'':'<span class="lg-none">'+(MAPK==='all'?'Todavía no circula tráfico.':'No hay tráfico de este tipo.')+'</span>')+'<span class="lg lg-in">Entrada desde internet</span><span class="lg lg-out">Salida a internet</span><span class="lg lg-s3">Hacia S3 por el endpoint</span>';
+}
+function initBuilder(){
+  const root=$('#v-constructor');
+  root.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.dataset.g){B[t.dataset.g]=t.checked;}
+    else if(t.dataset.k){
+      const id=+t.dataset.id,k=t.dataset.k;
+      if(k==='route'||k==='s3'||k==='alb'){const s=sub(id);s[k]=k==='route'?t.value:t.checked;}
+      else{const i=B.inst.find(x=>x.id===id);i[k]=k==='pub'?t.checked:t.value;}
+    }else return;
+    renderBuilder();save();
+  });
+  root.addEventListener('click',e=>{
+    if(noClick)return;
+    const mk=e.target.closest('[data-mk]');
+    if(mk){MAPK=mk.dataset.mk;renderBuilder();return;}
+    const b=e.target.closest('[data-act]');
+    if(!b){const g=e.target.closest('[data-sel]');if(g){SEL=g.dataset.sel;renderBuilder();focusPop();}else if(SEL&&e.target.closest('#b-map')){SEL=null;renderBuilder();}return;}
+    if(b.dataset.act==='close'){closePop();return;}
+    if(b.dataset.act==='dlsvg'||b.dataset.act==='dlpng'){download(b.dataset.act==='dlsvg'?'svg':'png');return;}
+    if(b.dataset.act==='donex'){DISM=true;renderBuilder();return;}
+    DLMSG='';
+    const a=b.dataset.act,id=+b.dataset.id;
+    if(a==='addsub'){const n=B.seq++;B.subnets.push({id:n,az:b.dataset.az,route:'none',s3:false,alb:false});}
+    else if(a==='addinst'){const n=B.seq++;B.inst.push({id:n,sub:id,pub:false,inb:'none'});}
+    else if(a==='addnat'){const n=B.seq++;B.nats.push({id:n,sub:id});}
+    else if(a==='delinst'){const i=B.inst.find(x=>x.id===id);B.inst=B.inst.filter(x=>x.id!==id);SEL=i?'s'+i.sub:null;}
+    else if(a==='delnat'){const n=B.nats.find(x=>x.id===id);dropNat(id);SEL=n?'s'+n.sub:null;}
+    else if(a==='delsub'){B.nats.filter(n=>n.sub===id).forEach(n=>dropNat(n.id));B.inst=B.inst.filter(x=>x.sub!==id);B.subnets=B.subnets.filter(x=>x.id!==id);SEL=null;}
+    else if(a==='mvup'||a==='mvdn'){const s=sub(id),l=B.subnets.filter(x=>x.az===s.az),k=l.indexOf(s);
+      if(a==='mvup'&&k>0)moveSubnet(id,s.az,l[k-1].id);
+      if(a==='mvdn'&&k<l.length-1)moveSubnet(id,s.az,l[k+2]?l[k+2].id:null);}
+    else if(a==='example'){B=example();SEL=null;}
+    else if(a==='clear'){B=blank();SEL=null;}
+    renderBuilder();save();
+  });
+  root.addEventListener('keydown',e=>{if(e.key==='Escape'&&SEL){e.preventDefault();closePop();}});
+  addEventListener('resize',positionPop);initDrag();
+  if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d||null;if(DL)renderBuilder();}).catch(()=>{});
+  $('#b-map').addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    const g=e.target.closest('[role="button"]');if(!g)return;
+    e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+  });
+  renderBuilder();
+}
+let LAY=[],DRAG=null,noClick=false;
+function moveSubnet(id,az,before){
+  const s=sub(id);if(!s)return;
+  B.subnets=B.subnets.filter(x=>x.id!==id);s.az=az;
+  const i=before==null?-1:B.subnets.findIndex(x=>x.id===before);
+  if(i<0)B.subnets.push(s);else B.subnets.splice(i,0,s);
+}
+function dropTarget(e){
+  const svg=$('#b-map svg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+  const az=sub(DRAG.id).az,list=LAY.filter(l=>l.az===az&&l.id!==DRAG.id);
+  let before=null,y=list.length?list[list.length-1].y+list[list.length-1].h+5:207;
+  for(const l of list){if(p.y<l.y+l.h/2){before=l.id;y=l.y-5;break;}}
+  return {az,before,y};
+}
+function initDrag(){
+  $('#b-map').addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'||e.button!==0)return;
+    const g=e.target.closest('.mp-pick[data-sel^="s"]');if(!g)return;
+    DRAG={id:+g.dataset.sel.slice(1),x:e.clientX,y:e.clientY,on:false,t:null};
+  });
+  addEventListener('pointermove',e=>{
+    if(!DRAG)return;
+    const dx=e.clientX-DRAG.x,dy=e.clientY-DRAG.y;
+    if(!DRAG.on){
+      if(Math.hypot(dx,dy)<6)return;
+      DRAG.on=true;if(SEL){SEL=null;renderBuilder();}
+      $('#b-map svg').classList.add('dragging');
+    }
+    const svg=$('#b-map svg'),w=svg.querySelector('[data-sn="'+DRAG.id+'"]');if(!w)return;
+    const k=800/svg.getBoundingClientRect().width;
+    w.setAttribute('transform','translate(0 '+Math.round(dy*k)+')');w.classList.add('drag');if(svg.lastElementChild!==w)svg.appendChild(w);
+    const t=dropTarget(e),ind=svg.querySelector('#drop-ind');DRAG.t=t;
+    ind.setAttribute('x1',t.az==='a'?32:430);ind.setAttribute('x2',t.az==='a'?370:768);
+    ind.setAttribute('y1',t.y);ind.setAttribute('y2',t.y);ind.style.display='block';
+  });
+  const end=e=>{
+    if(!DRAG)return;const d=DRAG;DRAG=null;if(!d.on)return;
+    noClick=true;setTimeout(()=>{noClick=false;},0);
+    if(d.t&&e.type==='pointerup')moveSubnet(d.id,d.t.az,d.t.before);
+    renderBuilder();save();
+  };
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+}
+let DL=null,DLMSG='',DISM=false,LASTDONE=null;
+function exportSvg(animated){
+  const src=$('#b-map svg');if(!src)return '';
+  const NS='http://www.w3.org/2000/svg',c=src.cloneNode(true),H=(+src.getAttribute('viewBox').split(' ')[3])+36;
+  c.querySelectorAll('.mp-btn,#drop-ind').forEach(n=>n.remove());
+  c.querySelectorAll('[role],[tabindex]').forEach(n=>{['role','tabindex','aria-label','data-fk','data-sel','data-sn'].forEach(a=>n.removeAttribute(a));});
+  c.querySelectorAll('.on').forEach(n=>n.classList.remove('on'));
+  c.querySelectorAll('.fl').forEach(l=>{const o=parseFloat(l.style.getPropertyValue('--o'))||0;l.setAttribute('stroke-dashoffset',o);if(!animated)l.removeAttribute('style');});
+  ['class','role','aria-label'].forEach(a=>c.removeAttribute(a));
+  c.setAttribute('xmlns',NS);c.setAttribute('viewBox','0 0 800 '+H);c.setAttribute('width',800);c.setAttribute('height',H);
+  const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue('--'+n).trim();
+  const sans='"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',mono='"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace';
+  const css='text{font-family:'+sans+'}'+
+   '.bxl{font-family:'+mono+';font-weight:500;font-size:11px;fill:'+v('muted')+'}'+
+   '.mt{font-weight:500;font-size:12px;fill:'+v('ink')+'}.mtc{text-anchor:middle;dominant-baseline:central}.ms{font-size:11px;fill:'+v('muted')+'}'+
+   '.mp-az{fill:none;stroke:'+v('muted')+';stroke-dasharray:5 4;stroke-width:1.2}'+
+   '.mp-sn{stroke-width:1.2}.mp-pub{fill:'+v('pub')+';stroke:'+v('pub-line')+'}.mp-priv{fill:'+v('priv')+';stroke:'+v('priv-line')+'}'+
+   '.mp-chip,.mp-node{fill:'+v('panel')+';stroke:'+v('ink')+';stroke-width:1.1}'+
+   '.mp-nat,.mp-gw{fill:'+v('accent-soft')+';stroke:'+v('accent')+'}'+
+   '.mp-bad{fill:'+v('bad-soft')+';stroke:'+v('bad')+';stroke-dasharray:4 3}.mp-off{stroke:'+v('muted')+';stroke-dasharray:4 3}'+
+   '.fl{fill:none;stroke-width:2;stroke-dasharray:6 6'+(animated?';stroke-dashoffset:var(--o);animation:march .8s linear infinite':'')+'}'+
+   (animated?'@keyframes march{to{stroke-dashoffset:calc(var(--o) - 12px)}}':'')+
+   '.fl-in{stroke:'+v('accent')+'}.fl-out{stroke:'+v('packet')+'}.fl-s3{stroke:'+v('ok')+'}'+
+   '.hd-in{fill:'+v('accent')+'}.hd-out{fill:'+v('packet')+'}.hd-s3{fill:'+v('ok')+'}';
+  const mk=(tag,at,txt)=>{const n=document.createElementNS(NS,tag);Object.keys(at).forEach(k=>n.setAttribute(k,at[k]));if(txt)n.textContent=txt;return n;};
+  const y=H-16;
+  [['in','Entrada desde internet',30],['out','Salida a internet',205],['s3','Hacia S3 por el endpoint',350]].forEach(g=>{
+    c.appendChild(mk('line',{class:'fl-'+g[0],x1:g[2],y1:y,x2:g[2]+22,y2:y,'stroke-width':2,'stroke-dasharray':'5 4'}));
+    c.appendChild(mk('text',{class:'ms',x:g[2]+28,y:y+4},g[1]));
+  });
+  c.appendChild(mk('text',{class:'bxl','text-anchor':'end',x:770,y:y+4},'VPC 10.0.0.0/16 · Sala de Cableado'));
+  c.insertBefore(mk('rect',{width:800,height:H,fill:v('panel')}),c.firstChild);
+  c.insertBefore(mk('style',{},css),c.firstChild);
+  return new XMLSerializer().serializeToString(c);
+}
+function svgToPng(svg){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const k=2,cv=document.createElement('canvas');cv.width=(img.naturalWidth||800)*k;cv.height=(img.naturalHeight||600)*k;
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      cv.toBlob(b=>b?res(b):rej(new Error('png')),'image/png');
+    };
+    img.onerror=()=>rej(new Error('img'));
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  });
+}
+async function download(kind){
+  if(!DL)return;
+  if(SEL){SEL=null;renderBuilder();}
+  try{
+    if(kind==='svg')await DL.save({filename:'mi-vpc-animada.svg',data:exportSvg(true)});
+    else await DL.save({filename:'mi-vpc.png',data:await svgToPng(exportSvg(false))});
+    DLMSG='Archivo guardado.';
+  }catch(e){DLMSG=e&&e.code==='declined'?'':e&&e.code==='rate_limited'?'Espera un momento y vuelve a intentarlo.':'No se pudo guardar el archivo en esta vista.';}
+  renderBuilder();
+}
+function confetti(){
+  if(reduceMotion||typeof requestAnimationFrame!=='function')return;
+  const host=$('.b-map'),c=document.createElement('canvas');c.className='confetti';host.appendChild(c);
+  const r=host.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);c.width=r.width*d;c.height=r.height*d;
+  const g=c.getContext('2d');if(!g){c.remove();return;}g.scale(d,d);
+  const cs=getComputedStyle(document.documentElement),cols=['accent','packet','ok','priv-line','pub-line'].map(n=>cs.getPropertyValue('--'+n).trim());
+  const ps=Array.from({length:110},()=>({x:Math.random()*r.width,y:-20-Math.random()*r.height*.5,vx:(Math.random()-.5)*2.4,vy:2.2+Math.random()*3.8,s:6+Math.random()*7,a:Math.random()*6.3,va:(Math.random()-.5)*.35,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  const fr=t=>{
+    const el=t-t0;g.clearRect(0,0,r.width,r.height);g.globalAlpha=Math.max(0,1-Math.max(0,el-2000)/800);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=p.va;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore();});
+    if(el<2800)requestAnimationFrame(fr);else c.remove();
+  };
+  requestAnimationFrame(fr);
+}
+function renderDone(){
+  const nd=RETOS.filter(r=>r.req.every(q=>q[1]())).length,all=nd===RETOS.length;
+  if(!all)DISM=false;
+  const bd=$('#b-done');bd.hidden=!(all&&!DISM);
+  bd.innerHTML=bd.hidden?'':'<div><h3>Arquitectura completa</h3><p>Cumpliste los '+RETOS.length+' retos.'+(DL?' Guarda tu diseño como imagen, o como SVG con el tráfico en movimiento.':'')+'</p></div><span class="row">'+
+    (DL?'<button type="button" class="primary" id="d-dlsvg" data-act="dlsvg">Descargar SVG animado</button><button type="button" id="d-dlpng" data-act="dlpng">Descargar PNG</button>':'')+
+    '<button type="button" class="small" id="d-x" data-act="donex">Cerrar</button></span>';
+  if(LASTDONE!==null&&LASTDONE<RETOS.length&&all)confetti();
+  LASTDONE=nd;
+}
+function dropNat(id){B.nats=B.nats.filter(n=>n.id!==id);B.subnets.forEach(s=>{if(s.route==='n'+id)s.route='none';});}
+
+/* ---------- Banco común ---------- */
+const BANK={},NETIDS=[],ERRIDS=ERR.map(q=>q.id);
+function addQ(q){q.a=q.o.map((o,i)=>o[2]?i:-1).filter(i=>i>=0);BANK[q.id]=q;}
+QUIZ.forEach((q,i)=>{
+  const tx=QOPT[i];
+  addQ({id:'r'+i,d:QDOM[i],t:q.t,q:q.q,tip:q.tip,o:q.o.map((o,k)=>[tx?tx[k]:o[0],o[1],k===q.a?1:0])});NETIDS.push('r'+i);
+});
+ERR.forEach(addQ);COST.forEach(q=>{addQ(q);NETIDS.push(q.id);});
+function rng(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+  return ()=>{h|=0;h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+function shuffle(arr,seed){const a=arr.slice(),r=rng(String(seed));for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const judge=(q,pick)=>pick.length===q.a.length&&q.a.every(i=>pick.includes(i));
+const dayNo=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5);};
+/* v: {pre, seed, pick, shown}. Dibuja enunciado y opciones; con shown=true agrega las explicaciones. */
+function qBody(q,v){
+  const multi=q.a.length>1,ord=shuffle(q.o.map((_,i)=>i),q.id+'|'+v.seed);
+  let h='<p class="q-text" id="'+v.pre+'-q" tabindex="-1">'+q.q+'</p>'+(multi?'<p class="q-multi">Elige '+q.a.length+' respuestas.</p>':'')+'<div class="opts">';
+  ord.forEach(k=>{
+    const o=q.o[k],on=v.pick.includes(k),ok=q.a.includes(k);
+    const cls=v.shown?(ok?' right':on?' wrong':''):(on?' sel':'');
+    const tag=v.shown?(ok?(on?'Correcta, la elegiste':'Respuesta correcta'):on?'Tu respuesta':''):'';
+    h+=(v.still?'<div':'<button type="button" id="'+v.pre+'-o'+k+'" data-o="'+k+'" aria-pressed="'+on+'"'+(v.shown?' disabled':''))+' class="opt'+cls+'">'+(tag?'<span class="tag">'+tag+'</span>':'')+'<span>'+o[0]+'</span>'+(v.shown?'<span class="why">'+o[1]+'</span>':'')+(v.still?'</div>':'</button>');
+  });
+  return h+'</div>'+(v.shown?'<p class="note"><b>Pista para el examen:</b> '+q.tip+'</p>':'');
+}
+function toggle(pick,k,q){
+  if(q.a.length===1)return [k];
+  if(pick.includes(k))return pick.filter(x=>x!==k);
+  return pick.length<q.a.length?pick.concat(k):pick.slice(1).concat(k);
+}
+const focusEl=id=>{const e=document.getElementById(id);if(e)e.focus({preventScroll:true});};
+
+/* ---------- Mis errores: repaso espaciado ----------
+   Registro por pregunta: s=días acertados seguidos (0 a 3), due=día en que vuelve, n=intentos, w=fallos, t=última modificación. */
+let R={e:{},sims:[]};
+const GOAL=3,GAP=[0,1,3];
+const EV={q:[],id:null,pick:[],shown:false,free:false,ask:false,seed:''};
+const rec=id=>R.e[id]||{s:0,due:0,n:0,w:0,t:0};
+const pool=()=>ERRIDS.concat(Object.keys(R.e).filter(id=>BANK[id]&&!ERRIDS.includes(id)&&R.e[id].w>0));
+const isDue=id=>{const r=rec(id);return r.s<GOAL&&r.due<=dayNo();};
+function markWrong(id){const r=rec(id);R.e[id]={s:0,due:dayNo(),n:r.n+1,w:r.w+1,t:Date.now()};}
+function markRight(id){const r=rec(id),s=Math.min(GOAL,r.s+1);R.e[id]={s,due:dayNo()+(GAP[s]||0),n:r.n+1,w:r.w,t:Date.now()};}
+function nextErr(){
+  if(EV.id&&EV.free)EV.q.shift();
+  if(!EV.free){
+    const due=pool().filter(isDue);
+    EV.q=EV.q.filter(id=>due.includes(id));
+    due.forEach(id=>{if(!EV.q.includes(id))EV.q.push(id);});
+    if(EV.q.length>1&&EV.q[0]===EV.id)EV.q.push(EV.q.shift());
+  }
+  EV.id=EV.q[0]||null;if(!EV.id)EV.free=false;
+  EV.pick=[];EV.shown=false;EV.seed=EV.id?rec(EV.id).n+'.'+dayNo():'';
+}
+function startErr(){EV.free=false;EV.id=null;EV.q=shuffle(pool().filter(isDue),dayNo());nextErr();}
+function answerErr(){
+  const q=BANK[EV.id];EV.shown=true;
+  if(!judge(q,EV.pick)){markWrong(q.id);if(!EV.free){EV.q=EV.q.filter(x=>x!==q.id);EV.q.push(q.id);}}
+  else if(!EV.free)markRight(q.id);
+  save();pushR();
+}
+const SYNC_TXT={wait:'Conectando con tu avance guardado…',ok:'Avance guardado en tu cuenta.',local:'Avance guardado solo en este navegador.'};
+let SYNC='wait';
+function renderErr(){
+  const ids=pool(),due=ids.filter(isDue).length,done=ids.filter(id=>rec(id).s>=GOAL).length;
+  let h='';
+  if(EV.id){
+    const q=BANK[EV.id],r=rec(q.id),ok=EV.shown&&judge(q,EV.pick);
+    h='<div class="row" style="justify-content:space-between"><span class="eyebrow">'+DOM[q.d]+' · '+q.t+'</span><span class="row"><span class="dots" role="img" aria-label="'+r.s+' de '+GOAL+' días acertados">'+[1,2,3].map(i=>'<i class="'+(i<=r.s?'y':'')+'"></i>').join('')+'</span>'+(EV.shown?'<span class="pill '+(ok?'ok':'bad')+'">'+(ok?'Correcta':'Incorrecta')+'</span>':'')+'</span></div>'+
+      qBody(q,{pre:'e',seed:EV.seed,pick:EV.pick,shown:EV.shown});
+    if(EV.shown){
+      const msg=EV.free?(ok?'Práctica libre: no cambia tu calendario de repaso.':'Vuelve a tu repaso de hoy.'):ok?(r.s>=GOAL?'Dominada: la acertaste en '+GOAL+' días distintos.':'Vuelve '+(GAP[r.s]===1?'mañana':'en '+GAP[r.s]+' días')+' para confirmar que la recuerdas.'):'Volverá a salir hoy y empieza de nuevo la cuenta.';
+      h+='<div class="row"><button type="button" class="primary" id="e-next">Siguiente</button><span class="empty">'+msg+'</span></div>';
+    }else if(q.a.length>1)h+='<div class="row"><button type="button" class="primary" id="e-check">Comprobar</button><span class="empty" id="e-msg"></span></div>';
+  }else{
+    const nx=ids.map(rec).filter(r=>r.s<GOAL).map(r=>r.due),d=nx.length?Math.min(...nx)-dayNo():null;
+    h='<h2>'+(d===null?'Dominaste todas tus preguntas':'Terminaste el repaso de hoy')+'</h2><p>'+(d===null?'Las '+ids.length+' preguntas quedaron acertadas en '+GOAL+' días distintos. Buen momento para un simulacro.':'El próximo repaso es '+(d===1?'mañana':'en '+d+' días')+'. Repasar otro día fija más que repetir ahora.')+'</p>'+
+      '<div class="row"><a class="btn primary" href="#simulacro">Hacer un simulacro</a><button type="button" id="e-free">Practicar de todos modos</button></div>';
+  }
+  $('#e-card').innerHTML=h;
+  $('#e-side').innerHTML='<div class="kpis"><div><b>'+due+'</b>para hoy</div><div><b>'+(ids.length-due-done)+'</b>en espera</div><div><b>'+done+'</b>dominadas</div></div>'+
+    '<table><thead><tr><th>Dominio</th><th>Dominadas</th></tr></thead><tbody>'+Object.keys(DOM).map(k=>{const l=ids.filter(id=>BANK[id].d===k);return l.length?'<tr><td>'+DOM[k]+'</td><td class="num">'+l.filter(id=>rec(id).s>=GOAL).length+' de '+l.length+'</td></tr>':'';}).join('')+'</tbody></table>'+
+    '<p class="empty">Una pregunta queda dominada cuando la aciertas en '+GOAL+' días distintos. Lo que falles en Simulacro o en Escenarios también entra aquí.</p>'+
+    '<p class="empty" role="status">'+SYNC_TXT[SYNC]+'</p>'+
+    (EV.ask?'<div class="row"><span>¿Borrar todo el avance del repaso?</span><button type="button" class="small danger" id="e-reset-yes">Sí, borrar</button><button type="button" class="small" id="e-reset-no">Cancelar</button></div>':'<div><button type="button" class="small" id="e-reset">Reiniciar repaso</button></div>');
+}
+function initErr(){
+  startErr();
+  $('#v-errores').addEventListener('click',e=>{
+    const o=e.target.closest('[data-o]'),id=(e.target.closest('button')||{}).id;
+    if(o&&!EV.shown){
+      const k=+o.dataset.o,q=BANK[EV.id];EV.pick=toggle(EV.pick,k,q);
+      if(q.a.length===1){answerErr();renderErr();focusEl('e-next');}else{renderErr();focusEl('e-o'+k);}
+      return;
+    }
+    if(id==='e-check'){const q=BANK[EV.id];if(EV.pick.length<q.a.length){$('#e-msg').textContent='Elige '+q.a.length+' respuestas para comprobar.';return;}answerErr();renderErr();focusEl('e-next');}
+    else if(id==='e-next'){nextErr();renderErr();focusEl('e-q');}
+    else if(id==='e-free'){EV.id=null;EV.free=true;EV.q=shuffle(pool(),Date.now());nextErr();renderErr();focusEl('e-q');}
+    else if(id==='e-reset'){EV.ask=true;renderErr();focusEl('e-reset-no');}
+    else if(id==='e-reset-no'){EV.ask=false;renderErr();focusEl('e-reset');}
+    else if(id==='e-reset-yes'){EV.ask=false;const t=Date.now();pool().forEach(x=>{R.e[x]={s:0,due:0,n:rec(x).n,w:0,t};});startErr();renderErr();save();pushR();}
+  });
+  renderErr();
+}
+
+/* ---------- Simulacro ---------- */
+const SIZES=[[10,20],[20,40],[30,60]],WEIGHT={s:.30,r:.26,p:.24,c:.20};
+let SIM=null,SIMASK=false,SIMTICK=null;
+function buildSim(n,min){
+  const seed=Date.now(),ids=[];
+  Object.keys(WEIGHT).forEach(d=>{ids.push(...shuffle(Object.keys(BANK).filter(id=>BANK[id].d===d),seed+d).slice(0,Math.round(n*WEIGHT[d])));});
+  shuffle(Object.keys(BANK).filter(id=>!ids.includes(id)),seed+'x').forEach(id=>{if(ids.length<n)ids.push(id);});
+  SIM={seed,ids:shuffle(ids,seed).slice(0,n),start:seed,end:seed+min*60000,i:0,ans:{},flag:{},done:0};SIMASK=false;
+}
+function finishSim(){
+  if(!SIM||SIM.done)return;
+  SIM.done=Math.min(Date.now(),SIM.end);SIMASK=false;
+  const by={};let ok=0;
+  SIM.ids.forEach(id=>{const q=BANK[id],g=judge(q,SIM.ans[id]||[]);by[q.d]=by[q.d]||[0,0];by[q.d][1]++;if(g){ok++;by[q.d][0]++;}else markWrong(id);});
+  R.sims=R.sims.concat({t:SIM.done,n:SIM.ids.length,ok,by}).slice(-20);
+  if(!EV.shown)startErr();renderErr();save();pushR();
+}
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function tickSim(){
+  if(!SIM||SIM.done){clearInterval(SIMTICK);SIMTICK=null;return;}
+  const left=SIM.end-Date.now();
+  if(left<=0){finishSim();renderSim();return;}
+  const c=$('#s-clock');if(c){c.textContent=mmss(left);c.classList.toggle('low',left<120000);}
+}
+function renderSim(){
+  const el=$('#s-main');let h='';
+  if(!SIM){
+    h='<div class="panel q-card"><h2>Simulacro con tiempo</h2><p>Mezcla los cuatro dominios en una proporción parecida a la del examen, a 2 minutos por pregunta. Las respuestas se revisan al final.</p><div class="row">'+
+      SIZES.map((z,i)=>'<button type="button" class="'+(i===1?'primary':'')+'" id="s-go'+i+'" data-size="'+i+'">'+z[0]+' preguntas, '+z[1]+' min</button>').join('')+'</div><p class="empty">El examen real tiene 65 preguntas y dura 130 minutos.</p></div>';
+    if(R.sims.length)h+='<div class="panel q-card"><h3>Tus simulacros</h3><div class="tbl"><table><thead><tr><th>Fecha</th><th>Aciertos</th>'+Object.keys(DOM).map(k=>'<th>'+DOM[k]+'</th>').join('')+'</tr></thead><tbody>'+
+      R.sims.slice().reverse().slice(0,8).map(s=>'<tr><td>'+new Date(s.t).toLocaleDateString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</td><td class="num">'+s.ok+' de '+s.n+' ('+pct(s.ok,s.n)+' %)</td>'+Object.keys(DOM).map(k=>'<td class="num">'+(s.by&&s.by[k]?s.by[k][0]+' de '+s.by[k][1]:'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>';
+  }else if(!SIM.done){
+    const id=SIM.ids[SIM.i],q=BANK[id],left=SIM.ids.filter(x=>(SIM.ans[x]||[]).length<BANK[x].a.length).length;
+    h='<div class="panel s-bar"><span class="s-clock mono" id="s-clock" role="timer" aria-label="Tiempo restante">'+mmss(SIM.end-Date.now())+'</span><div class="s-nav">'+
+      SIM.ids.map((x,i)=>{const full=(SIM.ans[x]||[]).length===BANK[x].a.length;return '<button type="button" id="s-j'+i+'" data-j="'+i+'" class="'+(full?'full':'')+(SIM.flag[x]?' flag':'')+'"'+(i===SIM.i?' aria-current="true"':'')+' aria-label="Pregunta '+(i+1)+(full?', respondida':', sin responder')+(SIM.flag[x]?', marcada':'')+'">'+(i+1)+'</button>';}).join('')+
+      '</div><button type="button" id="s-end">Terminar</button></div>'+
+      (SIMASK?'<div class="panel row s-ask"><span>'+(left?'Te quedan '+left+' sin responder. ':'Respondiste todas. ')+'¿Terminar y ver el resultado?</span><button type="button" class="small primary" id="s-end-yes">Terminar</button><button type="button" class="small" id="s-end-no">Seguir</button></div>':'')+
+      '<div class="panel q-card"><span class="eyebrow">Pregunta '+(SIM.i+1)+' de '+SIM.ids.length+'</span>'+qBody(q,{pre:'s',seed:SIM.seed,pick:SIM.ans[id]||[],shown:false})+
+      '<div class="row"><button type="button" id="s-prev"'+(SIM.i===0?' disabled':'')+'>Anterior</button><button type="button" class="primary" id="s-next"'+(SIM.i===SIM.ids.length-1?' disabled':'')+'>Siguiente</button><button type="button" id="s-flag" aria-pressed="'+!!SIM.flag[id]+'">'+(SIM.flag[id]?'Quitar marca':'Marcar para revisar')+'</button></div></div>';
+  }else{
+    const res=SIM.ids.map(id=>[id,judge(BANK[id],SIM.ans[id]||[])]),ok=res.filter(r=>r[1]).length;
+    h='<div class="panel q-card"><span class="eyebrow">Resultado · '+mmss(SIM.done-SIM.start)+' usados</span><p class="s-score">'+ok+' de '+res.length+' <span>'+pct(ok,res.length)+' %</span></p><div class="bars">'+
+      Object.keys(DOM).map(k=>{const l=res.filter(r=>BANK[r[0]].d===k),g=l.filter(r=>r[1]).length;return l.length?'<div><span>'+DOM[k]+'</span><span class="bar"><i style="width:'+pct(g,l.length)+'%"></i></span><span class="mono">'+g+' de '+l.length+'</span></div>':'';}).join('')+
+      '</div><p class="empty">El examen real se aprueba con 720 en una escala de 100 a 1000. Ese puntaje no equivale a un porcentaje de aciertos.</p><p>'+(ok<res.length?(res.length-ok===1?'La que fallaste ya está':'Las '+(res.length-ok)+' que fallaste ya están')+' en Mis errores.':'No fallaste ninguna.')+'</p><div class="row"><a class="btn primary" href="#errores">Ir a Mis errores</a><button type="button" id="s-new">Nuevo simulacro</button></div></div>'+
+      '<h2>Revisión</h2>'+res.map((r,i)=>{const q=BANK[r[0]];return '<details class="panel rev"'+(r[1]?'':' open')+'><summary><span class="pill '+(r[1]?'ok':'bad')+'">'+(r[1]?'Correcta':(SIM.ans[r[0]]||[]).length?'Incorrecta':'Sin responder')+'</span> '+(i+1)+'. '+q.t+' <span class="eyebrow">'+DOM[q.d]+'</span></summary><div class="q-card">'+qBody(q,{pre:'v'+i,seed:SIM.seed,pick:SIM.ans[r[0]]||[],shown:true,still:true})+'</div></details>';}).join('');
+  }
+  el.innerHTML=h;
+  if(SIM&&!SIM.done&&!SIMTICK)SIMTICK=setInterval(tickSim,1000);
+  tickSimClass();
+}
+function tickSimClass(){const c=$('#s-clock');if(c)c.classList.toggle('low',SIM.end-Date.now()<120000);}
+function initSim(){
+  if(SIM&&!SIM.done&&Date.now()>=SIM.end)finishSim();
+  $('#v-simulacro').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||b.disabled)return;
+    if(SIM&&!SIM.done&&Date.now()>=SIM.end){finishSim();renderSim();return;}
+    const id=SIM&&SIM.ids[SIM.i];let f=b.id;
+    if(b.dataset.size){buildSim(...SIZES[+b.dataset.size]);f='s-q';}
+    else if(b.dataset.o){SIM.ans[id]=toggle(SIM.ans[id]||[],+b.dataset.o,BANK[id]);}
+    else if(b.dataset.j){SIM.i=+b.dataset.j;f='s-q';}
+    else if(f==='s-prev'){SIM.i=Math.max(0,SIM.i-1);f='s-q';}
+    else if(f==='s-next'){SIM.i=Math.min(SIM.ids.length-1,SIM.i+1);f='s-q';}
+    else if(f==='s-flag')SIM.flag[id]=!SIM.flag[id];
+    else if(f==='s-end'){SIMASK=true;f='s-end-no';}
+    else if(f==='s-end-no'){SIMASK=false;f='s-end';}
+    else if(f==='s-end-yes'){finishSim();scrollTo(0,0);}
+    else if(f==='s-new'){SIM=null;scrollTo(0,0);}
+    renderSim();focusEl(f);save();
+  });
+  renderSim();
+}
+
+/* ---------- Escenarios ---------- */
+const Q={topic:'Todos',i:0,ans:{},pick:[],seed:1};
+const TOPICS=['Todos',...new Set(NETIDS.map(id=>BANK[id].t))];
+const qList=()=>NETIDS.filter(id=>Q.topic==='Todos'||BANK[id].t===Q.topic);
+function renderQuiz(){
+  const list=qList();if(Q.i>=list.length)Q.i=0;
+  const id=list[Q.i],q=BANK[id],shown=!!Q.ans[id],pick=shown?Q.ans[id]:Q.pick;
+  $('#q-reset').textContent=Q.topic==='Todos'?'Reiniciar todas las respuestas':'Reiniciar respuestas de '+Q.topic;
+  $('#q-chips').innerHTML=TOPICS.map((t,k)=>'<button type="button" id="qt-'+k+'" data-topic="'+t+'" aria-pressed="'+(t===Q.topic)+'">'+t+'</button>').join('');
+  $('#q-card').innerHTML='<div class="row" style="justify-content:space-between"><span class="eyebrow">Pregunta '+(Q.i+1)+' de '+list.length+' · '+q.t+'</span>'+
+    (shown?'<span class="pill '+(judge(q,pick)?'ok':'bad')+'">'+(judge(q,pick)?'Correcta':'Incorrecta')+'</span>':'')+'</div>'+qBody(q,{pre:'q',seed:Q.seed,pick,shown})+
+    '<div class="row"><button type="button" id="q-prev" data-nav="-1">Anterior</button><button type="button" id="q-next" class="primary" data-nav="1">Siguiente</button></div>';
+  const rows=TOPICS.slice(1).map(t=>{const l=NETIDS.filter(x=>BANK[x].t===t),d=l.filter(x=>Q.ans[x]);return [t,d.filter(x=>judge(BANK[x],Q.ans[x])).length,d.length,l.length];});
+  const tot=rows.reduce((a,r)=>[a[0]+r[1],a[1]+r[2],a[2]+r[3]],[0,0,0]);
+  $('#q-score').innerHTML='<table><thead><tr><th>Tema</th><th>Aciertos</th><th>Respondidas</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r[0]+(r[2]&&r[1]/r[2]<.6?' <span class="pill warn">Repasar</span>':'')+'</td><td class="num">'+r[1]+'</td><td class="num">'+r[2]+' de '+r[3]+'</td></tr>').join('')+
+    '<tr><td><b>Total</b></td><td class="num">'+tot[0]+'</td><td class="num">'+tot[1]+' de '+tot[2]+'</td></tr></tbody></table>';
+}
+function initQuiz(){
+  $('#v-escenarios').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const list=qList(),id=list[Q.i];let f=b.id;
+    if(b.dataset.topic){Q.topic=b.dataset.topic;Q.i=0;}
+    else if(b.dataset.o){
+      if(Q.ans[id])return;
+      Q.ans[id]=[+b.dataset.o];f='q-next';
+      if(!judge(BANK[id],Q.ans[id])){markWrong(id);if(!EV.shown&&!EV.id)startErr();renderErr();pushR();}
+    }
+    else if(b.dataset.nav){Q.i=(Q.i+(+b.dataset.nav)+list.length)%list.length;f='q-q';}
+    else if(f==='q-reset'){list.forEach(x=>{delete Q.ans[x];});Q.i=0;Q.seed++;}
+    else return;
+    renderQuiz();focusEl(f);save();
+  });
+  renderQuiz();
+}
+
+/* ---------- Avance en la cuenta ---------- */
+let DOC=null,PUSHING=false,AGAIN=false;
+const plain=x=>JSON.parse(JSON.stringify(x));
+function mergeR(o){
+  let ch=false;if(!o)return ch;
+  Object.keys(o.e||{}).forEach(id=>{const a=o.e[id];if(a&&typeof a.t==='number'&&a.t>rec(id).t){R.e[id]=plain(a);ch=true;}});
+  (Array.isArray(o.sims)?o.sims:[]).forEach(s=>{if(!R.sims.some(x=>x.t===s.t)){R.sims.push(plain(s));ch=true;}});
+  R.sims.sort((a,b)=>a.t-b.t);R.sims=R.sims.slice(-20);return ch;
+}
+function setSync(s){if(SYNC===s)return;SYNC=s;renderErr();}
+async function pushR(){
+  if(!DOC)return;
+  if(PUSHING){AGAIN=true;return;}
+  PUSHING=true;
+  try{
+    const snap=await DOC.get(),old=snap.exists?snap.data():null;
+    if(mergeR(old)){save();if(!EV.shown&&!EV.pick.length)startErr();renderErr();if(!SIM)renderSim();}
+    if(snap.metadata&&snap.metadata.fromCache)setSync('local');
+    else{
+      const now=JSON.stringify([R.e,R.sims]);
+      if((Object.keys(R.e).length||R.sims.length)&&now!==JSON.stringify([old&&old.e,old&&old.sims]))await DOC.set(plain({e:R.e,sims:R.sims}));
+      setSync('ok');
+    }
+  }catch(e){setSync('local');}
+  PUSHING=false;if(AGAIN){AGAIN=false;pushR();}
+}
+async function initSync(){
+  if(!(window.claude&&typeof window.claude.use==='function')){setSync('local');return;}
+  const to=setTimeout(()=>{if(SYNC==='wait')setSync('local');},10000);
+  try{
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const id=db&&user?await user.id():null;
+    if(id){DOC=db.doc('data/users/'+id+'/repaso');await pushR();}else setSync('local');
+  }catch(e){setSync('local');}
+  clearTimeout(to);
+}
+
+/* ---------- Comparar ---------- */
+function initCompare(){
+  $('#cmp').innerHTML=CMP.map(c=>'<div class="panel cmp" style="margin-bottom:16px"><h2>'+c.title+'</h2><div class="tbl"><table><thead><tr>'+c.cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+
+    c.rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>').join('');
+  $('#nums').innerHTML=NUMS.map(n=>'<div><b>'+n[0]+'</b>'+n[1]+'</div>').join('');
+}
+
+/* ---------- Estado ---------- */
+function snapshot(){return {b:B,q:{topic:Q.topic,i:Q.i,ans:Q.ans,seed:Q.seed},flow:F.i,r:R,sim:SIM};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()));}catch(e){}}
+function validB(b){return b&&Array.isArray(b.subnets)&&Array.isArray(b.nats)&&Array.isArray(b.inst)&&typeof b.seq==='number';}
+function start(d){
+  let st=d&&d.b?d:null;
+  if(!st){try{st=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){st=null;}}
+  B=st&&validB(st.b)?st.b:example();
+  if(st&&st.q){if(TOPICS.includes(st.q.topic))Q.topic=st.q.topic;Q.i=st.q.i|0;Q.seed=st.q.seed||1;Q.ans=st.q.ans&&typeof st.q.ans==='object'?st.q.ans:{};}
+  if(st&&st.r&&st.r.e)R={e:st.r.e,sims:Array.isArray(st.r.sims)?st.r.sims:[]};
+  if(st&&st.sim&&Array.isArray(st.sim.ids)&&st.sim.ids.every(x=>BANK[x]))SIM=st.sim;
+  if(st&&FLOWS[st.flow])F.i=st.flow;
+  initFlows();initBuilder();initErr();initSim();initQuiz();initCompare();
+  showTab();addEventListener('hashchange',()=>{showTab();scrollTo(0,0);});initSync();
+}
+const hot=typeof window!=='undefined'&&window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(snapshot);
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+</script>
+</body></html>

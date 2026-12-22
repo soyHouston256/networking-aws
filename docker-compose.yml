@@ -1,0 +1,13 @@
+# Deploy en el VPS: nginx detras de Traefik (file provider en
+# /opt/n8n/traefik/dynamic/networking-aws.yml) -> https://networking-aws.soyhouston.com
+services:
+  networking-aws:
+    build: .
+    container_name: networking-aws
+    restart: unless-stopped
+    networks:
+      - traefik-public
+
+networks:
+  traefik-public:
+    external: true

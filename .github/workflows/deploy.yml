@@ -1,0 +1,43 @@
+name: Deploy networking-aws server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-networking-aws
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, deploy]
+    steps:
+      - name: Traer ultimo main al working copy del server
+        env:
+          GIT_SSH_COMMAND: "ssh -o StrictHostKeyChecking=accept-new"
+        run: |
+          set -euo pipefail
+          cd /opt/n8n/networking-aws
+          git config --global --add safe.directory /opt/n8n/networking-aws
+          git fetch origin main
+          git reset --hard origin/main
+          git log -1 --oneline
+
+      - name: Rebuild + restart
+        run: |
+          set -euo pipefail
+          cd /opt/n8n/networking-aws
+          docker compose up -d --build
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' https://networking-aws.soyhouston.com/ || true)
+            echo "intento $i: https://networking-aws.soyhouston.com/ -> HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 3
+          done
+          echo "::error::smoke test fallo: el sitio nunca devolvio 200"
+          exit 1

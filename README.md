@@ -16,6 +16,16 @@ CNAME                 Dominio personalizado para GitHub Pages (soyhouston.com)
 Vistas (navegación por hash): `#errores`, `#simulacro`, `#escenarios`, `#constructor`, `#flujos`, `#comparar`.
 Por ejemplo: `https://soyhouston.com/#constructor`.
 
+## Diseño
+
+Sala de Cableado es una submarca de [soyhouston.com](https://soyhouston.com): comparte su tipografía, su paleta y su modo oscuro, pero mantiene la densidad de una herramienta de estudio.
+
+- **Marca:** la cabecera muestra `>_ SoyHouston.com / Sala de Cableado`; el wordmark enlaza a `/`. El favicon es el `>_` menta sobre grafito, en SVG dentro del propio `index.html`.
+- **Tipografía:** Inter (texto y títulos, 600 con `letter-spacing:-0.02em`) y Geist Mono (etiquetas, CIDR, IP y números, con `tabular-nums`).
+- **Tokens:** todos los colores viven en dos bloques `:root` al inicio del `<style>` (claro y `:root[data-theme="dark"]`). Los principales: `--bg`, `--panel`, `--panel2`, `--ink`, `--muted`, `--line`, `--accent` (menta `#8ef0de` en oscuro, `#08796f` en claro), `--on-accent`, `--lavender`, `--packet`, `--pub`/`--pub-line`, `--priv`/`--priv-line`, `--ok`, `--bad`, `--warn` y sus variantes `-soft`, más `--shadow`, `--shadow-pop`, `--ease` y `--dur`. Los diagramas SVG, el confeti y la exportación del constructor leen estos mismos tokens.
+- **Modo oscuro:** igual que el sitio principal, un script en el `<head>` aplica `data-theme` en `<html>` antes de pintar, leyendo `localStorage.getItem("theme")` y usando `dark` si no hay valor. El botón sol/luna (`#theme-toggle`) alterna el tema y lo guarda en la misma clave, así que la preferencia se comparte con soyhouston.com (mismo dominio).
+- **Movimiento:** transiciones de 0,2 s con `cubic-bezier(.22,1,.36,1)`; con `prefers-reduced-motion` se desactivan animaciones y transiciones.
+
 ## Cómo se guardan los datos
 
 Todo el avance se guarda en el `localStorage` del navegador (clave `sala-cableado-v8` y las claves `sala-cableado-v8:db:*`). No hay servidor ni cuentas: cada navegador tiene su propio avance y no se sincroniza entre dispositivos. La página lo indica con el mensaje "Avance guardado solo en este navegador."
@@ -76,4 +86,4 @@ El archivo `CNAME` solo lo usa GitHub Pages; en los demás servicios no estorba.
 
 - Sin sincronización entre dispositivos: el original guardaba el repaso en la cuenta del usuario; aquí queda solo en el navegador.
 - Las descargas (SVG animado y PNG del constructor de VPC) usan la descarga normal del navegador.
-- Las fuentes IBM Plex se cargan desde Google Fonts; sin conexión se usan fuentes del sistema.
+- Las fuentes Inter y Geist Mono se cargan desde Google Fonts; sin conexión (y en el SVG/PNG exportado) se usan fuentes del sistema.
